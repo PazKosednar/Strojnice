@@ -3,7 +3,7 @@ import { setPipeRoute } from '../pipeOps'
 import { effectiveDiameter, effectiveRadius } from '../pipeSize'
 import { routeSegments, segmentDistance } from '../rules/geometry'
 import type { Pipe, PipeEnd, Scene } from '../scene'
-import { ROUTING_LIMITS, type RoutingCosts, type RoutingLimits } from './costs'
+import { ROUTING_COSTS, ROUTING_LIMITS, type RoutingCosts, type RoutingLimits } from './costs'
 import { routePipe, type Companion, type RouteOutcome } from './routePipe'
 
 /** Equipment (or terminal) an end belongs to. */
@@ -118,6 +118,57 @@ export function routeAll(
         distance: effectiveRadius(s, p) + effectiveRadius(s, pipe) + s.settings.pipeSpacing,
       }))
 
+  const circuits = new Map<string, string[]>()
+  for (const id of order) {
+    const key = circuitKey(pipeOf(current, id))
+    circuits.set(key, [...(circuits.get(key) ?? []), id])
+  }
+  const tried = new Set<string>()
+  const bendCost = options.costs?.bend ?? ROUTING_COSTS.bend
+  const score = (outcomes: readonly RouteOutcome[]) =>
+    outcomes.reduce((sum, o) => sum + (o.ok ? o.cost : Infinity), 0)
+
+  /**
+   * The first pipe of a circuit takes the best place and the second one may be left with a
+   * long way round it. As soon as a circuit is routed, it is therefore routed once more in
+   * the opposite order (among the same pipes routed before it), and the opposite order is
+   * taken when it costs clearly less overall.
+   */
+  const tryOpposite = (key: string) => {
+    const ids = circuits.get(key) ?? []
+    if (ids.length < 2 || tried.has(key) || now() > deadline) return
+    const before = ids.map((id) => results.get(id))
+    if (!before.every((o): o is RouteOutcome => o?.ok === true)) return
+    tried.add(key)
+    let trial = ids.reduce((s, id) => withRoute(s, id, []), current)
+    const outcomes = new Map<string, RouteOutcome>()
+    for (const id of [...ids].reverse()) {
+      const pipe = pipeOf(trial, id)
+      const companions = ids
+        .filter((other) => outcomes.has(other))
+        .map((other) => {
+          const partner = pipeOf(trial, other)
+          return {
+            route: partner.route,
+            distance:
+              effectiveRadius(trial, partner) +
+              effectiveRadius(trial, pipe) +
+              trial.settings.pipeSpacing,
+          }
+        })
+      const outcome = routePipe(trial, pipe, { ...routeOptions, companions })
+      if (!outcome.ok) return
+      outcomes.set(id, outcome)
+      trial = withRoute(trial, id, outcome.route)
+    }
+    const after = ids.map((id) => outcomes.get(id)!)
+    // Only a clear gain (at least one elbow's worth) changes the order: near-ties keep it.
+    if (score(after) + bendCost <= score(before)) {
+      current = trial
+      for (const id of ids) results.set(id, outcomes.get(id)!)
+    }
+  }
+
   while (queue.length > 0) {
     const id = queue.shift()!
     if (now() > deadline) {
@@ -165,6 +216,7 @@ export function routeAll(
     } else {
       results.set(id, outcome)
     }
+    if (results.get(id)?.ok) tryOpposite(circuitKey(pipe))
     options.onProgress?.(results.size, order.length)
   }
   return {

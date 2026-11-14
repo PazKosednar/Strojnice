@@ -18,6 +18,16 @@ export const ROUTING_COSTS = {
    */
   floorRunHeight: 250,
   floorRunFactor: 3,
+  /**
+   * A straight leg between two elbows shorter than `shortLegDiameters` × the outer diameter
+   * has no room for both elbows (two tight bends back to back need about one diameter each)
+   * and costs `shortLegPenalty`. The penalty stays below three bends on purpose: a detour
+   * around a short leg needs at least three more elbows, so a higher value would make the
+   * router loop back over its own pipe instead of accepting a small offset between two
+   * connections that are simply not in line.
+   */
+  shortLegDiameters: 2,
+  shortLegPenalty: 600,
   /** Cost of entering a wall body (one wall penetration). */
   wallCrossing: 3000,
   /** Cost factor per mm of pipe inside a wall body (discourages running inside walls). */

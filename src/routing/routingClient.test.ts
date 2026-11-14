@@ -19,7 +19,15 @@ class FakeWorker implements WorkerLike {
   }
 }
 
-const ok: RouteOutcome = { ok: true, route: [], length: 0, bends: 0, crossings: [], gridStep: 50 }
+const ok: RouteOutcome = {
+  ok: true,
+  route: [],
+  length: 0,
+  bends: 0,
+  crossings: [],
+  gridStep: 50,
+  cost: 0,
+}
 
 function setup() {
   const workers: FakeWorker[] = []

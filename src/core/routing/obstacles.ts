@@ -314,12 +314,24 @@ export function buildObstacleField(scene: Scene, options: ObstacleOptions): Obst
     const touching = r + otherRadius
     const req = rules.spacingTo(pipe.systemId)
     const spacing = Math.max(options.spacing, req.hard ?? 0)
-    for (const s of portStubSegments(scene, pipe)) {
+    const stubs = portStubSegments(scene, pipe)
+    for (const s of stubs) {
       pipeBoxes.push(segmentBox(s, touching + spacingNear(s, otherRadius, spacing)))
     }
+    // Pipes out of neighbouring connections run side by side at the pitch of the connections:
+    // where that pitch is tighter than the project's pipe spacing, the spacing to the whole
+    // neighbour is the pitch (a prohibition from the project rules still holds), so neither
+    // pipe has to step a few mm aside right at its connection.
+    const pitch = Math.min(
+      options.spacing,
+      ...stubs.map((s) => spacingNear(s, otherRadius, options.spacing)),
+    )
+    const along = Math.max(pitch, req.hard ?? 0)
     const free = segmentsOutsidePortStubs(scene, pipe)
     for (const s of free) {
-      pipeBoxes.push(segmentBox(s, touching + spacingNear(s, otherRadius, spacing)))
+      pipeBoxes.push(
+        segmentBox(s, touching + Math.min(along, spacingNear(s, otherRadius, spacing))),
+      )
     }
     if (req.soft !== null && req.soft > spacing) {
       for (const s of free) softBoxes.push(segmentBox(s, touching + req.soft))

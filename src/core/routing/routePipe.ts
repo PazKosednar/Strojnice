@@ -1,6 +1,7 @@
 import { footprintSize } from '../equipmentGeometry'
 import { endGeometry, resolveEnd } from '../pipeEnds'
 import { effectiveRadius } from '../pipeSize'
+import { segmentDistance } from '../rules/geometry'
 import type { Pipe, Point3, RoutePoint, Scene } from '../scene'
 import { wallExtensions, wallOutline } from '../wallJoins'
 import { ROUTING_COSTS, ROUTING_LIMITS, type RoutingCosts, type RoutingLimits } from './costs'
@@ -35,6 +36,8 @@ export type RouteOutcome =
       crossings: WallCrossing[]
       /** Grid step actually used (larger than requested for big scenes). */
       gridStep: number
+      /** What the router paid for this route (ROUTING_COSTS units); lower is better. */
+      cost: number
     }
   | { ok: false; reason: RouteFailure; gridStep?: number }
 
@@ -87,6 +90,42 @@ function sceneBounds(scene: Scene, stubs: readonly Stub[], margin: number): Boun
   }
 }
 
+interface Box {
+  lo: Point3
+  hi: Point3
+}
+
+const AXES = ['x', 'y', 'z'] as const
+
+/**
+ * The body of a fixed straight run as a box around its axis: a pipe diameter to every side,
+ * from the connection up to (not including) the end of the run, where the route goes on.
+ */
+function runBox(stub: Stub, diameter: number): Box {
+  const lo = { x: 0, y: 0, z: 0 }
+  const hi = { x: 0, y: 0, z: 0 }
+  for (const k of AXES) {
+    const along = stub.point[k] !== stub.end[k]
+    lo[k] = Math.min(stub.point[k], stub.end[k]) - (along ? 0 : diameter)
+    hi[k] = Math.max(stub.point[k], stub.end[k]) + (along ? 0 : diameter)
+    // The connection end is closed (nothing passes right behind it), the far end is open.
+    if (along && stub.point[k] < stub.end[k]) lo[k] -= diameter
+    if (along && stub.point[k] > stub.end[k]) hi[k] += diameter
+  }
+  return { lo, hi }
+}
+
+/** True when the axis-parallel edge a-b passes through the inside of the box. */
+function edgeInBox(a: Point3, b: Point3, box: Box): boolean {
+  return AXES.every((k) => {
+    const lo = Math.min(a[k], b[k])
+    const hi = Math.max(a[k], b[k])
+    return lo === hi
+      ? lo > box.lo[k] && lo < box.hi[k]
+      : Math.max(lo, box.lo[k]) < Math.min(hi, box.hi[k])
+  })
+}
+
 interface SearchInput {
   grid: Grid
   field: ObstacleField
@@ -98,12 +137,17 @@ interface SearchInput {
   /** True when the edge runs alongside a companion route at its distance. */
   alongside: (a: Point3, b: Point3) => boolean
   hasCompanions: boolean
+  /** A leg between two elbows shorter than this (mm) is penalised. */
+  minLeg: number
+  /** The pipe's own fixed straight runs, as boxes the rest of the route stays out of. */
+  ownRuns: readonly Box[]
   costs: RoutingCosts
   limits: RoutingLimits
   now: () => number
 }
 
-type SearchResult = { ok: true; path: Point3[] } | { ok: false; reason: 'noPath' | 'timeout' }
+type SearchResult =
+  { ok: true; path: Point3[]; cost: number } | { ok: false; reason: 'noPath' | 'timeout' }
 
 /**
  * Edge test for running alongside companion routes: same direction, within the companion
@@ -181,15 +225,16 @@ function search(input: SearchInput): SearchResult {
   const states = nodes * 6
   const g = new Float32Array(states).fill(Infinity)
   const parent = new Int32Array(states).fill(-1)
+  // Length of the straight leg that ends in each state (on its cheapest known path).
+  const run = new Float32Array(states)
   const closed = new Uint8Array(states)
   const heap = new MinHeap()
   const [gx, gy, gz] = [input.goal.x, input.goal.y, input.goal.z]
   // Lower bound of the cost per mm: preferred zones make pipe cheaper than its length.
-  const hScale = Math.min(
-    1,
-    field.hasPreferredZones ? costs.preferredZoneFactor : 1,
-    input.hasCompanions ? costs.parallelFactor : 1,
-  )
+  // Both discounts can apply to the same mm (alongside the partner in a preferred zone).
+  const hScale =
+    Math.min(1, field.hasPreferredZones ? costs.preferredZoneFactor : 1) *
+    Math.min(1, input.hasCompanions ? costs.parallelFactor : 1)
   const h = (x: number, y: number, z: number) =>
     hScale * (Math.abs(x - gx) + Math.abs(y - gy) + Math.abs(z - gz))
   const [sx, sy, sz] = [input.start.x, input.start.y, input.start.z]
@@ -198,6 +243,8 @@ function search(input: SearchInput): SearchResult {
 
   const startState = startNode * 6 + input.startDir
   g[startState] = 0
+  // The straight run out of the connection is fixed by the project; it is never "too short".
+  run[startState] = Infinity
   heap.push(h(input.start.x, input.start.y, input.start.z), startState)
   const deadline = input.now() + limits.timeBudgetMs
   let expansions = 0
@@ -223,9 +270,14 @@ function search(input: SearchInput): SearchResult {
     const uz = zs[iz]!
     const uFlags = nodeFlags(node, { x: ux, y: uy, z: uz })
     const gu = g[state]!
+    const legU = run[state]!
+    const uInWall = (uFlags & 4) !== 0
 
     for (let d = 0; d < 6; d++) {
       if (d === opposite(dir)) continue
+      const turning = d !== dir
+      // A wall is passed straight through: no elbow inside its body.
+      if (turning && uInWall) continue
       const step = DIRS[d]!
       const jx = ix + step.x
       const jy = iy + step.y
@@ -236,12 +288,19 @@ function search(input: SearchInput): SearchResult {
       const vz = zs[jz]!
       const next = nodeIndex(grid, jx, jy, jz)
       const isGoal = next === goalNode
+      // Arriving against the straight run into the connection would fold the pipe onto itself.
+      if (isGoal && d === opposite(input.goalArriveDir)) continue
       const vFlags = nodeFlags(next, { x: vx, y: vy, z: vz })
       if (!isGoal && vFlags & 2) continue
       const mid = { x: (ux + vx) / 2, y: (uy + vy) / 2, z: (uz + vz) / 2 }
       if (field.blocked(mid)) continue
+      // The pipe never passes through its own straight runs at the two connections.
+      if (input.ownRuns.length > 0) {
+        const from = { x: ux, y: uy, z: uz }
+        const to = { x: vx, y: vy, z: vz }
+        if (input.ownRuns.some((box) => edgeInBox(from, to, box))) continue
+      }
       const vInWall = (vFlags & 4) !== 0
-      const uInWall = (uFlags & 4) !== 0
       const entersWall = !uInWall && (vInWall || field.inWall(mid))
       if (field.wallCrossing === 'blocked' && (vInWall || entersWall)) continue
       // Height ranges and vertical order; the first and last edge are fixed by the ends.
@@ -275,13 +334,21 @@ function search(input: SearchInput): SearchResult {
       }
       const soft = ruled + field.softViolations(mid)
       if (soft > 0) cost += length * costs.softRuleFactor * soft
-      if (d !== dir) cost += costs.bend
-      if (isGoal && d !== input.goalArriveDir) cost += costs.bend
+      const leg = turning ? length : legU + length
+      if (turning) {
+        cost += costs.bend
+        if (legU < input.minLeg) cost += costs.shortLegPenalty
+      }
+      if (isGoal && d !== input.goalArriveDir) {
+        cost += costs.bend
+        if (leg < input.minLeg) cost += costs.shortLegPenalty
+      }
 
       const nextState = next * 6 + d
       const total = gu + cost
       if (total < g[nextState]!) {
         g[nextState] = total
+        run[nextState] = leg
         parent[nextState] = state
         heap.push(total + h(vx, vy, vz), nextState)
       }
@@ -294,7 +361,7 @@ function search(input: SearchInput): SearchResult {
     const [ix, iy, iz] = nodeCoords(grid, (s / 6) | 0)
     path.push({ x: xs[ix]!, y: ys[iy]!, z: zs[iz]! })
   }
-  return { ok: true, path: path.reverse() }
+  return { ok: true, path: path.reverse(), cost: g[goalState]! }
 }
 
 /**
@@ -331,6 +398,12 @@ export function routePipe(scene: Scene, pipe: Pipe, options: RouteOptions = {}):
   if (b.end.z < field.zMin) return { ok: false, reason: 'goalAtFloor' }
   if (!free(a.end)) return { ok: false, reason: 'startBlocked' }
   if (!free(b.end)) return { ok: false, reason: 'goalBlocked' }
+  // The two fixed straight runs of one pipe cannot pass through each other.
+  const apart = segmentDistance(
+    { a: a.point, b: a.end, index: 0 },
+    { a: b.point, b: b.end, index: 0 },
+  ).distance
+  if (apart < 2 * effectiveRadius(scene, pipe)) return { ok: false, reason: 'goalBlocked' }
 
   // Planes exactly at the spacing from the circuit partner, so the pipe can run beside it
   // at a constant distance whatever the grid step is.
@@ -359,6 +432,8 @@ export function routePipe(scene: Scene, pipe: Pipe, options: RouteOptions = {}):
     startDir: a.dir,
     goal: b.end,
     goalArriveDir: opposite(b.dir),
+    minLeg: costs.shortLegDiameters * pipe.outerDiameter,
+    ownRuns: [a, b].map((stub) => runBox(stub, 2 * effectiveRadius(scene, pipe))),
     costs,
     limits,
     now,
@@ -372,5 +447,6 @@ export function routePipe(scene: Scene, pipe: Pipe, options: RouteOptions = {}):
     ...routeStats(route),
     crossings: wallCrossings(scene, route),
     gridStep: grid.step,
+    cost: result.cost,
   }
 }

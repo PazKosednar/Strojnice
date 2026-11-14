@@ -106,5 +106,53 @@ describe('planning a plant room without input', () => {
     const routed = untimedRouteAll(added.scene, added.ids ?? [])
     const failed = routed.results.filter((r) => !r.outcome.ok)
     expect(failed).toEqual([])
+
+    // Every route can be built: it never passes through itself or turns straight back, has
+    // no elbow inside a wall body and no leg between two elbows shorter than the pipe is thick.
+    const defects: string[] = []
+    for (const pipe of routed.scene.pipes) {
+      const name = `${label(routed.scene, pipe.from)} > ${label(routed.scene, pipe.to)}`
+      const { route } = pipe
+      // A pipe never passes through itself: two legs that are not neighbours stay apart.
+      const legs = route.slice(1).map((b, i) => ({ a: route[i]!, b }))
+      const between = (v: number, p: number, q: number) =>
+        v >= Math.min(p, q) && v <= Math.max(p, q)
+      legs.forEach((s, i) => {
+        legs.slice(i + 2).forEach((t) => {
+          const meet = (['x', 'y', 'z'] as const).every(
+            (k) =>
+              between(s.a[k], t.a[k], t.b[k]) ||
+              between(s.b[k], t.a[k], t.b[k]) ||
+              between(t.a[k], s.a[k], s.b[k]),
+          )
+          if (meet) defects.push(`${name}: crosses itself at leg ${i + 1}`)
+        })
+      })
+      route.forEach((p, i) => {
+        const a = route[i - 1]
+        const b = route[i + 1]
+        if (!a || !b) return
+        const dot =
+          (p.x - a.x) * (b.x - p.x) + (p.y - a.y) * (b.y - p.y) + (p.z - a.z) * (b.z - p.z)
+        if (dot < 0) defects.push(`${name}: turns back at ${p.x},${p.y},${p.z}`)
+        const inWall = routed.scene.walls.some((w) => {
+          const horizontal = w.start.y === w.end.y
+          const across = horizontal ? p.y - w.start.y : p.x - w.start.x
+          const along = horizontal ? p.x : p.y
+          const [lo, hi] = horizontal
+            ? [Math.min(w.start.x, w.end.x), Math.max(w.start.x, w.end.x)]
+            : [Math.min(w.start.y, w.end.y), Math.max(w.start.y, w.end.y)]
+          return Math.abs(across) < w.thickness / 2 && along > lo && along < hi && p.z < w.height
+        })
+        if (inWall) defects.push(`${name}: elbow inside a wall at ${p.x},${p.y},${p.z}`)
+        const leg = Math.abs(b.x - p.x) + Math.abs(b.y - p.y) + Math.abs(b.z - p.z)
+        // (Connections that are simply not in line may leave a short offset; a leg shorter
+        // than the pipe is thick is never one of those.)
+        if (i + 2 < route.length && leg < pipe.outerDiameter) {
+          defects.push(`${name}: ${leg} mm leg at ${p.x},${p.y},${p.z}`)
+        }
+      })
+    }
+    expect(defects).toEqual([])
   }, 120_000)
 })

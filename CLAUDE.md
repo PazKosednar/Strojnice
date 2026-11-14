@@ -108,6 +108,12 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   ravnim odsekom (`settings.portStraight`). Vse cene in omejitve so v
   `core/routing/costs.ts` (niso standardi). Velikost mreže se preveri pred gradnjo
   (`buildGrid`), čas na cev je omejen, računanje teče v Web Workerju (`src/routing/`).
+- **Izvedljivost trase** (`core/routing/routePipe.ts`): cev se nikoli ne obrne nazaj v lasten
+  raven odsek, ne gre skozi lastna ravna odseka pri priključkih (če se ta dva sekata, je
+  napaka `goalBlocked`) in v telesu stene nima kolena (steno prečka naravnost). Odsek med
+  dvema kolenoma, krajši od `shortLegDiameters` × zunanji premer, stane `shortLegPenalty`
+  (namenoma manj kot tri kolena, sicer bi cev delala zanke); majhen zamik med priključkoma, ki
+  nista v liniji, zato ostane kratek odsek.
 - **Preboji sten** se ne shranjujejo: vedno se izračunajo iz trase (`wallCrossings`).
 - **Izbira v 3D:** klik (ne konec vlečenja) izbere napravo ali cev; ob vsaki izbiri (tudi v
   2D) kamera gladko pride do elementa (`core/focus3d.ts`, `view3d/CameraRig.tsx`), kroženje in
@@ -150,7 +156,9 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   `heightRange` se meri na os vodoravnih odsekov.
 - **Fiksni ravni odseki pri priključkih** (`portStraight`) niso podvrženi pravilom razmika
   in višine. Pri speljevanju se razmik do tujih nastavkov zmanjša le toliko, da ostane
-  lastni nastavek prost (priključki proizvajalca so lahko bližje od razmika med cevmi).
+  lastni nastavek prost (priključki proizvajalca so lahko bližje od razmika med cevmi). Cevi
+  iz tako bližnjih priključkov tečeta vzporedno v razmiku priključkov po vsej dolžini
+  (`pipeSpacing` se do te sosede zniža; prepoved iz pravil projekta še vedno velja).
 - Sprememba ovir, con, pravil ali nastavitev znova spelje vse samodejne cevi.
 - Uteži so v `ROUTING_COSTS` (`avoidZoneFactor`, `preferredZoneFactor`, `softRuleFactor`,
   `softCrossingPenalty`, `parallelFactor`, `floorRunHeight`/`floorRunFactor`: vodoravni
@@ -168,7 +176,9 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   kos in je opozorilo). Nič se ne poveže brez potrditve.
 - **Skupno speljevanje** `core/routing/routeAll.ts`: vrstni red (največji krog, pari, sistem,
   oznaka; determinističen), druga cev kroga (iste dve napravi) ima nagrado ob prvi na
-  razmiku `r1 + r2 + pipeSpacing` (mreža dobi ravnine točno na tem razmiku), rip-up and
+  razmiku `r1 + r2 + pipeSpacing` (mreža dobi ravnine točno na tem razmiku); ko je krog
+  speljan, se preizkusi še obratni vrstni red in obvelja, če je skupna cena (`cost` v
+  `RouteOutcome`) nižja vsaj za eno koleno; rip-up and
   reroute (`ripUpRounds`, `batchBudgetMs` v `ROUTING_LIMITS`). Uporablja ga tudi samodejno
   ponovno speljevanje. Ročne cevi se ne spremenijo.
 - **Priključek navzdol tik nad tlemi:** navpični raven odsek se konča pri tleh (os en polmer
@@ -190,7 +200,8 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   nastavkov (`H_VWE-1078` / `H_VWE-978`) samo eden.
 - **Izhodi na omrežje** `addNetworkTerminals`: prost priključek brez para dobi izhod v steni
   (sistem in premer priključka) na najbližjem prostem mestu: stran od vogalov, odprtin,
-  drugih izhodov in naprav pred steno, na višini priključka.
+  drugih izhodov in naprav pred steno, na višini priključka; raven odsek iz stene ne sme
+  sekati ravnega odseka priključka, ki mu služi.
 - **Razporeditev** `layoutEquipment`: vse naprave brez ročnih cevi; notranje ob stene v
   prostoru, zunanje ob zunanje lice stene (zadnje), velike talne najprej; stran proti steni
   ohrani svoj odmik; stenske s hrbtom na steno in sredino na

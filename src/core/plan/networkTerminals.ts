@@ -2,6 +2,8 @@ import type { ChosenPair, FreeEnd } from '../connect/proposeConnections'
 import { equipmentFootprint, equipmentHeight, footprintContains } from '../equipmentGeometry'
 import { endGeometry, resolveEnd } from '../pipeEnds'
 import { insulationOf } from '../pipeSize'
+import { axisDir, DIRS } from '../routing/stubs'
+import { segmentDistance } from '../rules/geometry'
 import type { IdFactory, Point, Point3, Scene, Wall } from '../scene'
 import { addTerminal } from '../terminalOps'
 import { wallDirection, wallLength } from '../wallGeometry'
@@ -42,6 +44,8 @@ function spotFree(
   height: number,
   r: number,
   towards: Point,
+  /** Straight run out of the port this terminal serves. */
+  portRun: { a: Point3; b: Point3 },
 ): boolean {
   const gap = scene.settings.pipeSpacing
   for (const o of scene.openings) {
@@ -61,6 +65,15 @@ function spotFree(
   let n = { x: -d.y, y: d.x }
   const axis = { x: wall.start.x + d.x * offset, y: wall.start.y + d.y * offset }
   if ((towards.x - axis.x) * n.x + (towards.y - axis.y) * n.y < 0) n = { x: -n.x, y: -n.y }
+  // ... and it must not pass through the straight run out of the port itself (one pipe
+  // cannot cross itself): the two runs stay a pipe diameter and the spacing apart.
+  const out = wall.thickness / 2 + scene.settings.portStraight
+  const wallRun = {
+    a: { x: axis.x, y: axis.y, z: height },
+    b: { x: axis.x + n.x * out, y: axis.y + n.y * out, z: height },
+    index: 0,
+  }
+  if (segmentDistance(wallRun, { ...portRun, index: 0 }).distance < 2 * r + gap) return false
   const reach = wall.thickness / 2 + scene.settings.portStraight + r
   for (let s = wall.thickness / 2; s <= reach; s += Math.max(r, 10)) {
     if (insideEquipment(scene, { x: axis.x + n.x * s, y: axis.y + n.y * s }, height, r)) {
@@ -74,6 +87,12 @@ function spotFree(
 function bestSpot(scene: Scene, p: Point3, dir: Point3, r: number, costs: PlanCosts): Spot | null {
   const thickest = Math.max(0, ...scene.walls.map((w) => w.thickness))
   const margin = thickest / 2 + r + scene.settings.pipeSpacing
+  const straight = DIRS[axisDir(dir)]!
+  const length = scene.settings.portStraight
+  const portRun = {
+    a: p,
+    b: { x: p.x + straight.x * length, y: p.y + straight.y * length, z: p.z + straight.z * length },
+  }
   let best: Spot | null = null
   for (const wall of scene.walls) {
     const length = wallLength(wall)
@@ -95,7 +114,7 @@ function bestSpot(scene: Scene, p: Point3, dir: Point3, r: number, costs: PlanCo
       const facing = dir.x * (q.x - p.x) + dir.y * (q.y - p.y) > 0 ? costs.facingWallBonus : 0
       const cost = Math.abs(q.x - p.x) + Math.abs(q.y - p.y) + Math.abs(height - p.z) - facing
       if (best && cost >= best.cost) continue
-      if (!spotFree(scene, wall, offset, height, r, p)) continue
+      if (!spotFree(scene, wall, offset, height, r, p, portRun)) continue
       best = { wall, offset, height, cost }
     }
   }

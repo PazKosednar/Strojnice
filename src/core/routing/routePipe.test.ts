@@ -105,6 +105,17 @@ function isOrthogonal(route: readonly Point3[]) {
   })
 }
 
+/** Corners where the route turns straight back onto itself (a pipe cannot do that). */
+function reversals(route: readonly Point3[]): Point3[] {
+  return route.filter((p, i) => {
+    const a = route[i - 1]
+    const b = route[i + 1]
+    if (!a || !b) return false
+    const dot = (p.x - a.x) * (b.x - p.x) + (p.y - a.y) * (b.y - p.y) + (p.z - a.z) * (b.z - p.z)
+    return dot < 0
+  })
+}
+
 /** Points every 10 mm along the route (for collision checks). */
 function samples(route: readonly Point3[]): Point3[] {
   const out: Point3[] = []
@@ -300,6 +311,98 @@ describe('routePipe', () => {
     expect(beforeLast.z).toBe(300)
     expect(beforeLast.x).toBeLessThanOrEqual(3200 - 100 - 100)
     expect(result.crossings.map((c) => c.wallId)).toEqual(['w2'])
+  })
+
+  it('never doubles back onto the straight run into a wall terminal', () => {
+    // A port facing up next to the left wall; the terminal sits beside it in that wall, so
+    // the cheapest way to the end of the terminal's straight run comes from the wall side.
+    const riser: EquipmentType = {
+      id: 'riser',
+      name: 'Riser',
+      tagPrefix: 'R',
+      shape: { kind: 'box', width: 100, depth: 100, height: 150 },
+      mounting: 'wall',
+      ports: [
+        {
+          id: 'up',
+          name: 'Up',
+          systemId: 'return',
+          position: { x: 0, y: 0, z: 150 },
+          direction: '+z',
+          size: '',
+          outerDiameter: 22,
+        },
+      ],
+    }
+    let scene = sceneWith([{ id: 'a', type: riser, x: 150, y: 950, elevation: 1200 }], 50)
+    scene = unwrap(
+      addTerminal(scene, {
+        id: 't',
+        wallId: 'w4',
+        offset: 750,
+        height: 1350,
+        systemId: 'return',
+        outerDiameter: 22,
+      }),
+    )
+    const [withPipe, pipe] = connect(scene, 'p', port('a', 'up'), {
+      kind: 'terminal',
+      terminalId: 't',
+    })
+    const { route } = expectOk(routePipe(withPipe, pipe))
+    expect(route[route.length - 1]).toEqual({ x: 0, y: 1050, z: 1350 })
+    expect(reversals(route)).toEqual([])
+  })
+
+  it('refuses a terminal whose straight run passes through the straight run of the port', () => {
+    // The port leaves sideways, 40 mm in front of the bottom wall (x 1820 -> 1920); a
+    // terminal right behind that run (x = 1850) would have to come out through it.
+    const pump: EquipmentType = {
+      id: 'pump',
+      name: 'Pump',
+      tagPrefix: 'CP',
+      shape: { kind: 'box', width: 140, depth: 80, height: 120 },
+      mounting: 'wall',
+      ports: [
+        {
+          id: 'in',
+          name: 'in',
+          systemId: 'return',
+          position: { x: -70, y: 0, z: 17 },
+          direction: '-x',
+          size: '',
+          outerDiameter: 22,
+        },
+      ],
+    }
+    const placed = sceneWith(
+      [{ id: 'cp', type: pump, x: 1750, y: 140, rotation: 180, elevation: 1240 }],
+      50,
+    )
+    const at = (offset: number) => {
+      const scene = unwrap(
+        addTerminal(placed, {
+          id: 't',
+          wallId: 'w1',
+          offset,
+          height: 1257,
+          systemId: 'return',
+          outerDiameter: 22,
+        }),
+      )
+      const [withPipe, pipe] = connect(
+        scene,
+        'p',
+        { kind: 'terminal', terminalId: 't' },
+        port('cp', 'in'),
+      )
+      return routePipe(withPipe, pipe)
+    }
+    expect(at(1850)).toEqual({ ok: false, reason: 'goalBlocked' })
+    // Beside the run there is a way, and it never crosses the pipe's own straight runs.
+    const { route } = expectOk(at(2000))
+    expect(route[0]).toEqual({ x: 2000, y: 0, z: 1257 })
+    expect(route.slice(2, -1).some((p) => p.x < 1920 && p.y < 200)).toBe(false)
   })
 
   it('stops when the time budget runs out', () => {
