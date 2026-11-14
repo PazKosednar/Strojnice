@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { untimedRoutePipe as routePipe } from './untimed'
 import { addEquipment } from '../equipmentOps'
 import { addObstacle } from '../obstacleOps'
 import { addPipe, setPipeRoute } from '../pipeOps'
@@ -7,7 +8,7 @@ import type { EquipmentType, Pipe, PipeEnd, Point3, RoutingRule, Scene, Zone } f
 import type { SceneResult } from '../sceneResult'
 import { roomScene } from '../testFixtures'
 import { addZone } from '../zoneOps'
-import { routePipe, type RouteOutcome } from './routePipe'
+import { type RouteOutcome } from './routePipe'
 
 function unwrap(result: SceneResult): Scene {
   if (!result.ok) throw new Error(result.error)

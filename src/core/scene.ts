@@ -10,7 +10,7 @@
  */
 
 /** Current scene schema version. Bump when the stored shape changes. */
-export const SCENE_VERSION = 7
+export const SCENE_VERSION = 8
 
 /** Length unit used throughout the scene. */
 export type SceneUnits = 'mm'
@@ -102,7 +102,11 @@ export interface Port {
    * text, compared character by character.
    */
   connectionKey?: string
-  /** Direction of flow at the port, used with `connectionKey`. */
+  /**
+   * Direction of flow at the port (out of / into the equipment). Required with
+   * `connectionKey`; on its own it tells automatic pairing which ends belong together
+   * (out -> in) (scene v8).
+   */
   flow?: PortFlow
 }
 

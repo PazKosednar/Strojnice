@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { untimedRoutePipe as routePipe } from './untimed'
 import { addEquipment } from '../equipmentOps'
 import { addPipe, setPipeRoute } from '../pipeOps'
 import type { EquipmentType, Pipe, PipeEnd, Point3, Scene } from '../scene'
@@ -6,7 +7,7 @@ import type { SceneResult } from '../sceneResult'
 import { addTerminal } from '../terminalOps'
 import { roomScene } from '../testFixtures'
 import { buildObstacleField } from './obstacles'
-import { routePipe, type RouteOutcome } from './routePipe'
+import { type RouteOutcome } from './routePipe'
 
 /** Large scenes may take longer on a busy test machine; these tests check the route shape. */
 const SLOW_OK = { limits: { timeBudgetMs: 30_000 } }

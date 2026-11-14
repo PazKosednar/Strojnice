@@ -111,6 +111,14 @@ function v6ToV7(scene: Obj): Obj {
   return { ...scene, version: 7 }
 }
 
+/**
+ * v7 -> v8: a port may have a flow without a connection key. Nothing to convert; only the
+ * version changes.
+ */
+function v7ToV8(scene: Obj): Obj {
+  return { ...scene, version: 8 }
+}
+
 const MIGRATIONS: Record<number, (scene: Obj) => Obj> = {
   1: v1ToV2,
   2: v2ToV3,
@@ -118,6 +126,7 @@ const MIGRATIONS: Record<number, (scene: Obj) => Obj> = {
   4: v4ToV5,
   5: v5ToV6,
   6: v6ToV7,
+  7: v7ToV8,
 }
 
 /**

@@ -31,13 +31,15 @@ describe('parseEquipmentType', () => {
     })
   })
 
-  it('rejects a key without a flow, a flow without a key and unknown flows', () => {
+  it('accepts a flow without a key; rejects a key without a flow and unknown flows', () => {
     const keyOnly = clone(boxType)
     keyOnly.ports[0] = { ...keyOnly.ports[0]!, connectionKey: 'k' }
-    expect(errorOf(keyOnly)).toContain('connectionKey and flow go together')
+    expect(errorOf(keyOnly)).toContain('connectionKey needs a flow')
     const flowOnly = clone(boxType)
     flowOnly.ports[0] = { ...flowOnly.ports[0]!, flow: 'in' }
-    expect(errorOf(flowOnly)).toContain('connectionKey and flow go together')
+    const parsed = parseEquipmentType(flowOnly)
+    expect(parsed.ok && parsed.type.ports[0]).toMatchObject({ flow: 'in' })
+    expect(parsed.ok && 'connectionKey' in parsed.type.ports[0]!).toBe(false)
     const bad = clone(boxType) as unknown as { ports: Record<string, unknown>[] }
     bad.ports[0] = { ...bad.ports[0], connectionKey: 'k', flow: 'sideways' }
     expect(errorOf(bad)).toContain('flow')

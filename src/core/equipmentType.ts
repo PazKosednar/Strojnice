@@ -55,8 +55,9 @@ function port(value: unknown, path: string): Port {
   if (o.flow !== undefined && o.flow !== null) {
     result.flow = oneOf(o.flow, `${path}.flow`, ['out', 'in'] as const)
   }
-  if ((result.connectionKey === undefined) !== (result.flow === undefined)) {
-    throw new SceneFormatError(`${path}: connectionKey and flow go together`)
+  // A flow alone says which way the medium goes (scene v8); a key always needs one.
+  if (result.connectionKey !== undefined && result.flow === undefined) {
+    throw new SceneFormatError(`${path}: connectionKey needs a flow`)
   }
   return result
 }

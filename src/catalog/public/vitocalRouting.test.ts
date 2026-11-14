@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import {
+  untimedRouteAll as routeAll,
+  untimedRoutePipe as routePipe,
+} from '../../core/routing/untimed'
 import { addEquipment } from '../../core/equipmentOps'
 import { addPipe, setPipeRoute } from '../../core/pipeOps'
-import { routeAll } from '../../core/routing/routeAll'
-import { routePipe, type RouteOutcome } from '../../core/routing/routePipe'
+
+import { type RouteOutcome } from '../../core/routing/routePipe'
 import type { EquipmentType, PipeEnd, Scene } from '../../core/scene'
 import type { SceneResult } from '../../core/sceneResult'
 import { roomScene } from '../../core/testFixtures'

@@ -36,6 +36,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           position: { x: -80, y: 0, z: 58 },
           direction: '-x',
           size: '3/4"',
+          flow: 'in',
         },
         {
           id: 'out',
@@ -44,6 +45,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           position: { x: 80, y: 0, z: 58 },
           direction: '+x',
           size: '3/4"',
+          flow: 'out',
         },
       ],
       model: {
@@ -76,6 +78,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           position: { x: -79, y: 0, z: 180 },
           direction: '-x',
           size: '3/4"',
+          flow: 'in',
         },
         {
           id: 'out',
@@ -84,6 +87,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           position: { x: 79, y: 0, z: 180 },
           direction: '+x',
           size: '3/4"',
+          flow: 'out',
         },
       ],
       model: {
@@ -116,6 +120,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           position: { x: -72, y: 22, z: 40 },
           direction: '-x',
           size: '3/4" M',
+          flow: 'in',
         },
         {
           id: 'cold',
@@ -124,6 +129,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           position: { x: 72, y: 22, z: 40 },
           direction: '+x',
           size: '3/4" M',
+          flow: 'in',
         },
         {
           id: 'mix',
@@ -132,6 +138,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           position: { x: 0, y: 22, z: 156 },
           direction: '+z',
           size: '3/4" M',
+          flow: 'out',
         },
       ],
       model: {
@@ -164,6 +171,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           position: { x: -49, y: 16, z: 61 },
           direction: '-x',
           size: '3/4" M',
+          flow: 'in',
         },
         {
           id: 'out',
@@ -172,6 +180,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           position: { x: 49, y: 16, z: 61 },
           direction: '+x',
           size: '3/4" F',
+          flow: 'out',
         },
         {
           id: 'drain',
@@ -180,6 +189,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           position: { x: 0, y: 16, z: 0 },
           direction: '-z',
           size: '1" M',
+          flow: 'out',
         },
       ],
       model: {
@@ -212,6 +222,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           position: { x: -70, y: 0, z: 17 },
           direction: '-x',
           size: 'G 1',
+          flow: 'in',
         },
         {
           id: 'out',
@@ -220,6 +231,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           position: { x: 70, y: 0, z: 17 },
           direction: '+x',
           size: 'G 1',
+          flow: 'out',
         },
       ],
       model: {

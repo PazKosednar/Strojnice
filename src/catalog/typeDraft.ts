@@ -142,7 +142,7 @@ const MESSAGES = {
   portSystem: 'Izberi sistem.',
   portCoordinate: 'Vnesi celo število v mm.',
   portDiameter: 'Premer mora biti celo število v mm, večje od 0, ali prazno.',
-  portKey: 'Ključ povezave in tok vneseš skupaj (oba ali nobenega).',
+  portKey: 'Ključ povezave potrebuje tok (ven ali noter).',
 }
 
 /** Field key -> Slovenian message. Port fields use `ports.<index>.<field>`. */
@@ -197,8 +197,7 @@ export function draftToType(draft: TypeDraft): DraftResult {
     }
     // The key is an exact identifier: kept as typed, only checked for being complete.
     const key = p.connectionKey
-    if ((key.trim() === '') !== (p.flow === ''))
-      errors[`ports.${i}.connectionKey`] = MESSAGES.portKey
+    if (key.trim() !== '' && p.flow === '') errors[`ports.${i}.connectionKey`] = MESSAGES.portKey
     return {
       id: p.id,
       name: p.name.trim(),
@@ -207,7 +206,8 @@ export function draftToType(draft: TypeDraft): DraftResult {
       direction: p.direction,
       size: p.size.trim(),
       ...(typeof diameter === 'number' && diameter > 0 ? { outerDiameter: diameter } : {}),
-      ...(key.trim() !== '' && p.flow !== '' ? { connectionKey: key, flow: p.flow } : {}),
+      ...(key.trim() !== '' ? { connectionKey: key } : {}),
+      ...(p.flow !== '' ? { flow: p.flow } : {}),
     }
   })
 

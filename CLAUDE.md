@@ -76,7 +76,7 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   Cona odmika je kvader ob vsaki strani naprave v njeni višini, `top` nad njo.
 - **Predloge tipov** (`catalog/templates.ts`) določajo samo obliko, predpono in montažo.
   Mer, priključkov in odmikov ne vsebujejo; vnese jih uporabnik.
-- **Verzija scene:** `SCENE_VERSION = 7`. Starejše scene nadgradi `core/sceneMigrations.ts`
+- **Verzija scene:** `SCENE_VERSION = 8`. Starejše scene nadgradi `core/sceneMigrations.ts`
   (klicano iz `parseScene`). Vsaka sprememba shranjene oblike dobi novo verzijo, korak
   migracije in test.
 - **Katalog** je tabela `equipment_types` (na uporabnika, RLS). `definition` se ob branju
@@ -144,6 +144,9 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   `softCrossingPenalty`, `parallelFactor`, `floorRunHeight`/`floorRunFactor`: vodoravni
   odseki pri tleh so dražji, zato cevi tečejo ob stenah); so nastavitve aplikacije, ne
   predpisi.
+- **Tok priključka** (`Port.flow: 'out' | 'in'`, scena v8) je lahko vnesen tudi brez ključa:
+  pove, ali medij iz naprave izstopa ali vanjo vstopa (pari so vedno ven → noter). Pri
+  Vitocell je iz `.ports.json` (VL = noter, RL = ven), pri generičnih iz imen priključkov.
 - **Ključ povezave** (`Port.connectionKey` + `flow: 'out' | 'in'`, scena v6) je točen
   identifikator. `proposeConnections` predlaga pare: ključ (ven → noter, različni napravi,
   isti sistem; konec s ključem brez partnerja s tem ključem velja kot brez ključa), edini

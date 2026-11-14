@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { untimedRouteAll as routeAll } from './untimed'
 import { addEquipment } from '../equipmentOps'
 import { addObstacle } from '../obstacleOps'
 import { addPipe } from '../pipeOps'
 import type { EquipmentType, PipeEnd, Point3, Port, RoutingRule, Scene } from '../scene'
 import type { SceneResult } from '../sceneResult'
 import { roomScene } from '../testFixtures'
-import { routeAll, routeOrder } from './routeAll'
+import { routeOrder } from './routeAll'
 
 function unwrap(result: SceneResult): Scene {
   if (!result.ok) throw new Error(result.error)

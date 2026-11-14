@@ -23,6 +23,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       // (IDU-A); depth positions from CAD model Z026392. Valid for connection without the
       // mounting aid (Montagehilfe).
       // B/E carry connection keys to H_VWE/H_RWE of the DHW cylinders (as named on the sheet).
+      // Flow of A/F: A = flow to heating circuit 1 (out), F = its return (in).
       ports: [
         {
           id: 'A',
@@ -31,6 +32,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: -165, y: 115, z: 1 },
           direction: '-z',
           size: 'Cu 28 x 1,0',
+          flow: 'out',
           outerDiameter: 28,
         },
         {
@@ -84,6 +86,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 165, y: 115, z: 1 },
           direction: '-z',
           size: 'Cu 28 x 1,0',
+          flow: 'in',
           outerDiameter: 28,
         },
       ],
@@ -146,7 +149,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       tagPrefix: 'CYL',
       shape: { kind: 'cylinder', diameter: 682, height: 1688 },
       mounting: 'floor',
-      // Ports from files/3dmodels/Vitocell-100-V-CVWB-300L.ports.json (positions and directions as given).
+      // Ports from files/3dmodels/Vitocell-100-V-CVWB-300L.ports.json (positions and directions as given; flow: VL = in, RL = out).
       // Nozzles on the back (+y): checked against the model geometry (stubs at model z < 0).
       // Systems are a proposal: pomen oznak nepotrjen (meaning of the labels not confirmed).
       ports: [
@@ -157,6 +160,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 0, y: 355, z: 1607 },
           direction: '+y',
           size: 'DN25 (Ø33.7)',
+          flow: 'out',
           outerDiameter: 34,
         },
         {
@@ -166,6 +170,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 0, y: 355, z: 1143 },
           direction: '+y',
           size: 'DN20 (Ø26.9)',
+          flow: 'in',
           outerDiameter: 27,
         },
         {
@@ -197,6 +202,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 0, y: 355, z: 83 },
           direction: '+y',
           size: 'DN25 (Ø33.7)',
+          flow: 'in',
           outerDiameter: 34,
         },
       ],
@@ -219,7 +225,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       tagPrefix: 'BUF',
       shape: { kind: 'cylinder', diameter: 588, height: 1333 },
       mounting: 'floor',
-      // Ports from files/3dmodels/Vitocell-100-E-SVWA-200L.ports.json (positions and directions as given).
+      // Ports from files/3dmodels/Vitocell-100-E-SVWA-200L.ports.json (positions and directions as given; flow: VL = in, RL = out).
       // Nozzles on the back (+y): checked against the model geometry (stubs at model z < 0).
       // Systems are a proposal: pomen oznak nepotrjen (meaning of the labels not confirmed).
       ports: [
@@ -230,6 +236,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 0, y: 317, z: 1078 },
           direction: '+y',
           size: 'DN32 (Ø33.7)',
+          flow: 'in',
           outerDiameter: 34,
         },
         {
@@ -239,6 +246,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 0, y: 317, z: 978 },
           direction: '+y',
           size: 'DN32 (Ø33.7)',
+          flow: 'in',
           outerDiameter: 34,
         },
         {
@@ -248,6 +256,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 0, y: 317, z: 359 },
           direction: '+y',
           size: 'DN32 (Ø33.7)',
+          flow: 'out',
           outerDiameter: 34,
         },
         {
@@ -257,6 +266,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 0, y: 317, z: 259 },
           direction: '+y',
           size: 'DN32 (Ø33.7)',
+          flow: 'out',
           outerDiameter: 34,
         },
       ],
@@ -279,7 +289,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       tagPrefix: 'BUF',
       shape: { kind: 'box', width: 450, depth: 382, height: 925 },
       mounting: 'wall',
-      // Ports from files/3dmodels/Vitocell-100-E-SVPA-46L.ports.json (positions and directions as given).
+      // Ports from files/3dmodels/Vitocell-100-E-SVPA-46L.ports.json (positions and directions as given; flow: VL = in, RL = out).
       // Systems are a proposal: pomen oznak nepotrjen (meaning of the labels not confirmed).
       ports: [
         {
@@ -289,6 +299,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: -70, y: 0, z: 0 },
           direction: '-z',
           size: 'DN32 (Ø42.4)',
+          flow: 'out',
           outerDiameter: 42,
         },
         {
@@ -298,6 +309,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 70, y: 0, z: 0 },
           direction: '-z',
           size: 'DN32 (Ø42.4)',
+          flow: 'in',
           outerDiameter: 42,
         },
       ],
@@ -320,7 +332,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       tagPrefix: 'CYL',
       shape: { kind: 'cylinder', diameter: 862, height: 1624 },
       mounting: 'floor',
-      // Ports from files/3dmodels/Vitocell-100-W-CVWA-390L.ports.json (positions and directions as given).
+      // Ports from files/3dmodels/Vitocell-100-W-CVWA-390L.ports.json (positions and directions as given; flow: VL = in, RL = out).
       // Nozzles on the back (+y): checked against the model geometry (stubs at model z < 0).
       // Systems are a proposal: pomen oznak nepotrjen (meaning of the labels not confirmed).
       ports: [
@@ -331,6 +343,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 0, y: 455, z: 1439 },
           direction: '+y',
           size: 'DN32 (Ø42.4)',
+          flow: 'out',
           outerDiameter: 42,
         },
         {
@@ -340,6 +353,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 0, y: 455, z: 1070 },
           direction: '+y',
           size: 'DN20 (Ø26.9)',
+          flow: 'in',
           outerDiameter: 27,
         },
         {
@@ -371,6 +385,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 0, y: 455, z: 88 },
           direction: '+y',
           size: 'DN32 (Ø42.4)',
+          flow: 'in',
           outerDiameter: 42,
         },
       ],
@@ -393,7 +408,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       tagPrefix: 'CYL',
       shape: { kind: 'cylinder', diameter: 862, height: 1948 },
       mounting: 'floor',
-      // Ports from files/3dmodels/Vitocell-100-W-CVWA-500L.ports.json (positions and directions as given).
+      // Ports from files/3dmodels/Vitocell-100-W-CVWA-500L.ports.json (positions and directions as given; flow: VL = in, RL = out).
       // Nozzles on the back (+y): checked against the model geometry (stubs at model z < 0).
       // Systems are a proposal: pomen oznak nepotrjen (meaning of the labels not confirmed).
       ports: [
@@ -404,6 +419,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 0, y: 455, z: 1765 },
           direction: '+y',
           size: 'DN32 (Ø42.4)',
+          flow: 'out',
           outerDiameter: 42,
         },
         {
@@ -413,6 +429,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 0, y: 455, z: 1370 },
           direction: '+y',
           size: 'DN20 (Ø26.9)',
+          flow: 'in',
           outerDiameter: 27,
         },
         {
@@ -444,6 +461,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           position: { x: 0, y: 455, z: 88 },
           direction: '+y',
           size: 'DN32 (Ø42.4)',
+          flow: 'in',
           outerDiameter: 42,
         },
       ],

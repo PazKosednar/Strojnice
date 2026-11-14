@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { untimedRoutePipe as routePipe } from '../core/routing/untimed'
 import { addEquipment, moveEquipment } from '../core/equipmentOps'
 import { addPipe, setPipeMode, setPipeRoute } from '../core/pipeOps'
-import { routePipe } from '../core/routing/routePipe'
+
 import type { EquipmentType, Scene } from '../core/scene'
 import type { SceneResult } from '../core/sceneResult'
 import { roomScene } from '../core/testFixtures'
