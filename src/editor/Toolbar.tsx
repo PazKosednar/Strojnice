@@ -8,6 +8,7 @@ import {
   type Tool,
   type WallViewMode,
 } from '../stores/editorStore'
+import { startRoomPlan } from './autoConnectRuntime'
 import { RectRoomForm } from './RectRoomForm'
 import { SaveStatusIndicator } from './SaveStatusIndicator'
 import { SpaceDraftForm } from './SpaceDraftForm'
@@ -43,6 +44,7 @@ interface Props {
  */
 export function Toolbar({ projectName, viewMode, onViewMode }: Props) {
   const tool = useEditorStore((s) => s.tool)
+  const hasWalls = useEditorStore((s) => selectScene(s).walls.length > 0)
   const setTool = useEditorStore((s) => s.setTool)
   const canUndo = useEditorStore((s) => s.history.past.length > 0)
   const canRedo = useEditorStore((s) => s.history.future.length > 0)
@@ -95,6 +97,14 @@ export function Toolbar({ projectName, viewMode, onViewMode }: Props) {
         <button
           type="button"
           className="primary"
+          onClick={() => void startRoomPlan()}
+          disabled={!hasWalls}
+          title="Razporedi naprave v prostoru, poveže vse priključke (prosti gredo na izhode v steni) in spelje cevi; rezultat potrdiš"
+        >
+          Samodejno načrtuj
+        </button>
+        <button
+          type="button"
           onClick={() =>
             useAutoConnectStore.getState().open(selectScene(useEditorStore.getState()))
           }

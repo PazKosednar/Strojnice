@@ -1,16 +1,13 @@
 import type { ProposalReason } from '../core/connect/proposeConnections'
 import { endLabel, pipeEndKey, resolveEnd } from '../core/pipeEnds'
+import { acceptedPlan, type RoomPlan } from '../core/plan/planRoom'
 import { pipeTotals, type PipeTotals } from '../core/pipeTotals'
 import { routeStats, wallCrossings } from '../core/routing/routeGeometry'
 import type { PipeEnd, Scene } from '../core/scene'
 import { acceptPreview, applyJointResult, withProposedPipes } from '../routing/autoConnect'
-import {
-  createJointRoutingClient,
-  type JointRoutingClient,
-  type JointWorkerLike,
-} from '../routing/jointRoutingClient'
 import { chosenPairs, useAutoConnectStore } from '../stores/autoConnectStore'
 import { selectScene, useEditorStore } from '../stores/editorStore'
+import { cancelRouting, jointClient } from './autoConnectRuntime'
 import { newId } from './newId'
 import { sceneErrorMessage } from './sceneErrorMessages'
 
@@ -20,20 +17,40 @@ const REASONS: Record<ProposalReason, string> = {
   ambiguous: 'nejasno – izberi',
 }
 
-let client: JointRoutingClient | null = null
-function jointClient(): JointRoutingClient {
-  client ??= createJointRoutingClient({
-    createWorker: () =>
-      new Worker(new URL('../routing/routeAll.worker.ts', import.meta.url), {
-        type: 'module',
-      }) as unknown as JointWorkerLike,
-  })
-  return client
-}
-
 const label = (scene: Scene, end: PipeEnd) => {
   const resolved = resolveEnd(scene, end)
   return resolved ? endLabel(resolved) : '?'
+}
+
+const tagsOf = (scene: Scene, ids: readonly string[]) =>
+  ids.map((id) => scene.equipment.find((e) => e.id === id)?.tag ?? id).join(', ')
+
+/** What the plan did and what it could not do. */
+function PlanNotes({ plan }: { plan: RoomPlan }) {
+  const { scene } = plan
+  return (
+    <ul className="plan-notes small">
+      <li>Premaknjene naprave: {plan.moved.length > 0 ? tagsOf(scene, plan.moved) : 'nobena'}</li>
+      <li>Novi izhodi v steni (omrežje): {plan.terminalIds.length}</li>
+      {plan.notPlaced.length > 0 && (
+        <li className="error">
+          Ni prostora ob stenah za: {tagsOf(scene, plan.notPlaced)} (ostanejo, kjer so).
+        </li>
+      )}
+      {plan.missingDiameter.length > 0 && (
+        <li className="error">
+          Brez zunanjega premera, zato niso povezani:{' '}
+          {plan.missingDiameter.map((e) => label(scene, e)).join('; ')}. Premer vneseš v lastnostih
+          naprave.
+        </li>
+      )}
+      {plan.noTerminal.length > 0 && (
+        <li className="error">
+          Ni prostega mesta v steni za izhod: {plan.noTerminal.map((e) => e.label).join('; ')}
+        </li>
+      )}
+    </ul>
+  )
 }
 
 const metres = (mm: number) => `${(mm / 1000).toFixed(2).replace('.', ',')} m`
@@ -78,11 +95,13 @@ export function AutoConnectPanel() {
   const scene = useEditorStore(selectScene)
   const apply = useEditorStore((s) => s.apply)
   const state = useAutoConnectStore()
-  const { stage, base, proposals, choices, preview, previewIds, selected, progress } = state
+  const { stage, mode, plan, base, proposals, choices, preview, previewIds, selected, progress } =
+    state
   if (stage === 'closed' || !base) return null
+  const planning = mode === 'plan' && plan !== null
 
   const close = () => {
-    client?.cancel()
+    cancelRouting()
     state.close()
   }
 
@@ -109,13 +128,14 @@ export function AutoConnectPanel() {
       state.setMessage('Projekt se je medtem spremenil. Zaženi samodejno povezovanje znova.')
       return
     }
-    if (apply(acceptPreview(preview, ids))) state.close()
+    const edit = planning ? () => acceptedPlan(preview, plan, ids) : acceptPreview(preview, ids)
+    if (apply(edit)) state.close()
   }
 
   return (
     <aside className="auto-connect" aria-label="Samodejno povezovanje">
       <div className="auto-connect-head">
-        <h2>Samodejno poveži in spelji</h2>
+        <h2>{planning ? 'Samodejno načrtovanje' : 'Samodejno poveži in spelji'}</h2>
         <button type="button" aria-label="Zapri samodejno povezovanje" onClick={close}>
           ×
         </button>
@@ -134,8 +154,8 @@ export function AutoConnectPanel() {
             <>
               <p className="muted small">
                 Predlog parov prostih priključkov. Ključ: isti ključ povezave, tok ven → noter.
-                Edini kandidat: edini prosti priključek istega sistema in premera. Pri nejasnih
-                izberi par. Nič se ne poveže brez potrditve.
+                Edini kandidat: edini prosti priključek istega sistema in premera. Pri nejasnih je
+                izbran najbližji primeren par; lahko ga zamenjaš. Nič se ne poveže brez potrditve.
               </p>
               <table className="proposals">
                 <thead>
@@ -209,9 +229,12 @@ export function AutoConnectPanel() {
 
       {stage === 'preview' && preview && (
         <>
+          {planning && <PlanNotes plan={plan} />}
           <p className="muted small">
-            Predlog je v tlorisu in 3D prikazan prosojno. Projekt se spremeni šele s sprejemom (en
-            korak razveljavitve).
+            {planning
+              ? 'Razporeditev je prikazana v tlorisu in 3D, nove cevi prosojno. '
+              : 'Predlog je v tlorisu in 3D prikazan prosojno. '}
+            Projekt se spremeni šele s sprejemom (en korak razveljavitve).
           </p>
           <TotalsTable before={pipeTotals(base)} after={pipeTotals(preview)} />
           <ul className="preview-list">

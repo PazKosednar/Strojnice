@@ -5,6 +5,8 @@ import {
   type ConnectionProposal,
 } from '../core/connect/proposeConnections'
 import { pipeEndKey } from '../core/pipeEnds'
+import { chooseConnections } from '../core/plan/chooseConnections'
+import type { RoomPlan } from '../core/plan/planRoom'
 import type { PipeEnd, Scene } from '../core/scene'
 
 /** What the user decided for one proposal. */
@@ -16,8 +18,14 @@ export interface ProposalChoice {
 
 export type AutoConnectStage = 'closed' | 'proposals' | 'routing' | 'preview'
 
+/** 'connect': pairs for the free ports; 'plan': the whole room (layout, pairs, terminals). */
+export type AutoConnectMode = 'connect' | 'plan'
+
 interface AutoConnectState {
   stage: AutoConnectStage
+  mode: AutoConnectMode
+  /** The room plan in 'plan' mode. */
+  plan: RoomPlan | null
   /** Scene the proposal was made for; accepting checks it is still the current one. */
   base: Scene | null
   proposals: ConnectionProposal[]
@@ -31,6 +39,8 @@ interface AutoConnectState {
   message: string | null
 
   open: (scene: Scene) => void
+  /** Starts 'plan' mode: the plan is being routed. */
+  openPlan: (base: Scene, plan: RoomPlan) => void
   close: () => void
   setEnabled: (proposalId: string, enabled: boolean) => void
   setPartner: (proposalId: string, partner: string | null) => void
@@ -44,6 +54,8 @@ interface AutoConnectState {
 
 const CLOSED = {
   stage: 'closed' as const,
+  mode: 'connect' as AutoConnectMode,
+  plan: null,
   base: null,
   proposals: [],
   choices: {},
@@ -59,13 +71,35 @@ export const useAutoConnectStore = create<AutoConnectState>()((set) => ({
 
   open: (scene) => {
     const proposals = proposeConnections(scene)
+    // The automatic choice fills in the ambiguous ones; the user can change any of them.
+    const auto = new Map<string, string>()
+    for (const { from, to } of chooseConnections(scene).pairs) {
+      auto.set(pipeEndKey(from), pipeEndKey(to))
+      auto.set(pipeEndKey(to), pipeEndKey(from))
+    }
     const choices: Record<string, ProposalChoice> = {}
+    const chosen = new Set<string>()
     for (const p of proposals) {
-      // Pairs by key or only candidate are on; ambiguous ones wait for the user's choice.
-      choices[p.id] = { enabled: p.to !== null, partner: p.to ? pipeEndKey(p.to) : null }
+      const guess = auto.get(p.id)
+      const partner = p.to
+        ? pipeEndKey(p.to)
+        : guess && p.candidates.some((c) => pipeEndKey(c) === guess) && !chosen.has(guess)
+          ? guess
+          : null
+      if (partner) chosen.add(partner).add(p.id)
+      choices[p.id] = { enabled: partner !== null, partner }
     }
     set({ ...CLOSED, stage: 'proposals', base: scene, proposals, choices })
   },
+  openPlan: (base, plan) =>
+    set({
+      ...CLOSED,
+      mode: 'plan',
+      stage: 'routing',
+      base,
+      plan,
+      progress: { done: 0, total: plan.routeIds.length },
+    }),
   close: () => set(CLOSED),
   setEnabled: (id, enabled) =>
     set((s) => ({ choices: { ...s.choices, [id]: { ...s.choices[id]!, enabled } } })),

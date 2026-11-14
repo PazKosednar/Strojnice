@@ -7,7 +7,8 @@ import { pointTo3d, sceneToBoxes, spaceToBoxes, wallBaseBoxes } from '../core/sc
 import { WALL_BASE_HEIGHT, wallFacings } from '../core/wallVisibility'
 import { equipmentWithConflicts, sceneWarnings } from '../core/sceneWarnings'
 import { useAutoConnectStore } from '../stores/autoConnectStore'
-import { selectScene, useEditorStore } from '../stores/editorStore'
+import { useEditorStore } from '../stores/editorStore'
+import { useShownScene } from '../stores/shownScene'
 import { CameraRig } from './CameraRig'
 import { Equipment3D } from './Equipment3D'
 import { Pipes3D } from './Pipes3D'
@@ -20,7 +21,7 @@ import { Walls3D } from './Walls3D'
  * scene on every change and holds no geometry state of its own. Editing is 2D-only.
  */
 export default function View3D() {
-  const scene = useEditorStore(selectScene)
+  const scene = useShownScene()
   const selection = useEditorStore((s) => s.selection)
   const boxes = useMemo(() => sceneToBoxes(scene), [scene])
   const equipment = useMemo(() => equipmentTo3d(scene), [scene])

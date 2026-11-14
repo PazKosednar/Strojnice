@@ -12,7 +12,8 @@ import { removeWall } from '../core/wallOps'
 import { removeZone } from '../core/zoneOps'
 import { newId } from '../editor/newId'
 import { useAutoConnectStore } from '../stores/autoConnectStore'
-import { selectScene, useEditorStore } from '../stores/editorStore'
+import { useEditorStore } from '../stores/editorStore'
+import { useShownScene } from '../stores/shownScene'
 import { endStates } from './endStates'
 import { PlanDimensions } from './PlanDimensions'
 import { PlanEquipment } from './PlanEquipment'
@@ -49,7 +50,7 @@ const HINTS = {
  * itself comes from the editor store and is changed only through scene operations.
  */
 export function Plan2D() {
-  const scene = useEditorStore(selectScene)
+  const scene = useShownScene()
   const selection = useEditorStore((s) => s.selection)
   const tool = useEditorStore((s) => s.tool)
   const showClearances = useEditorStore((s) => s.showClearances)

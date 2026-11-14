@@ -31,7 +31,7 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   spreminjaj jih (ne prevajaj, ne spreminjaj velikosti črk, ne normaliziraj).
 - **Uporabniški vmesnik je v slovenščini**, koda in komentarji v angleščini.
 - Vmesnik je preprost: glavni koraki v eni vrstici (prostor, naprava, cev, samodejno
-  poveži), redka orodja v meniju »Več«. 3D ima ilustrativni videz (opečnat zunanji in
+  načrtuj, samodejno poveži), redka orodja v meniju »Več«. 3D ima ilustrativni videz (opečnat zunanji in
   blokovni notranji sloj stene, tla s ploščicami čez prostor, bakrene cevi s koleni, bele
   naprave, mehka svetloba); teksture so narisane v programu (`view3d/textures.ts`).
 - Majhne datoteke z eno odgovornostjo; po vsaki zaključeni nalogi testi in commit.
@@ -184,6 +184,11 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   `wallMountCenter`, talne tudi obrnjene, da priključki gledajo v prostor. Dovoljeno samo
   brez trkov, z odmiki, razmikom `itemGap`, prostimi vrati in okni in prostim ravnim
   odsekom vsakega priključka; izbere se najkrajša ocenjena povezava do že postavljenih.
+- **»Samodejno načrtuj«** (`core/plan/planRoom.ts`, `editor/autoConnectRuntime.ts`):
+  razporeditev, pari, izhodi in nove cevi, nato skupno speljevanje v workerju. Predogled
+  (2D/3D prikažeta načrtovano sceno, `stores/shownScene.ts`) se sprejme v enem koraku
+  razveljavitve; izpuščene cevi in njihovi novi izhodi odpadejo (`acceptedPlan`).
+- Pri »Samodejno poveži« so nejasni predlogi vnaprej izpolnjeni s samodejno izbiro.
 - **Ključi vlog STV** v javnem katalogu (`dhw-cylinder-cold-inlet`, `-hot-outlet`,
   `-circulation`, `cold-water-filtered`, `cold-water-reduced`) so predlog aplikacije za
   običajno strojnico; uporabnik jih lahko spremeni v osebnem katalogu.
