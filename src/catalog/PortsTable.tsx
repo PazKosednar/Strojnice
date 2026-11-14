@@ -42,6 +42,7 @@ export function PortsTable({ ports, systems, errors, onChange, onAdd }: Props) {
               <th>⌀ zun. (mm)</th>
               <th>Ključ povezave</th>
               <th>Tok</th>
+              <th title="Vedno na izhod v steni, nikoli na drugo napravo">Omrežje</th>
               <th />
             </tr>
           </thead>
@@ -142,6 +143,14 @@ export function PortsTable({ ports, systems, errors, onChange, onAdd }: Props) {
                       <option value="out">ven</option>
                       <option value="in">noter</option>
                     </select>
+                  </td>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`Priključek ${n} na omrežje`}
+                      checked={port.network}
+                      onChange={(e) => update(i, { network: e.target.checked })}
+                    />
                   </td>
                   <td>
                     <button

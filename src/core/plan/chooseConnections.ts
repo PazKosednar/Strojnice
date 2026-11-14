@@ -1,4 +1,10 @@
-import { flowsFit, freeEnds, type ChosenPair, type FreeEnd } from '../connect/proposeConnections'
+import {
+  flowsFit,
+  freeEnds,
+  networkFits,
+  type ChosenPair,
+  type FreeEnd,
+} from '../connect/proposeConnections'
 import { endGeometry, resolveEnd } from '../pipeEnds'
 import type { PipeEnd, Point3, Scene } from '../scene'
 import { PLAN_COSTS, type PlanCosts } from './planCosts'
@@ -140,7 +146,7 @@ export function chooseConnections(scene: Scene, costs: PlanCosts = PLAN_COSTS): 
     for (const b of ends.slice(i + 1)) {
       if (a.owner === b.owner || a.systemId !== b.systemId) continue
       if (a.end.kind === 'terminal' && b.end.kind === 'terminal') continue
-      if (!flowsFit(a, b)) continue
+      if (!flowsFit(a, b) || !networkFits(a, b)) continue
       const keyedA = keyMatched.has(a.key)
       const keyedB = keyMatched.has(b.key)
       const key = keyedA && keyedB && a.connectionKey === b.connectionKey

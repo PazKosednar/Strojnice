@@ -166,6 +166,28 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
 - Postavljena naprava ima kopijo tipa; »Posodobi iz javnega kataloga« jo zamenja samo na
   zahtevo uporabnika (`replaceEquipmentType`, cevi na izginulih priključkih odpadejo).
 
+## Dogovori modela (samodejno načrtovanje)
+
+- **Jedro** je v `core/plan/` (čiste funkcije, deterministične). Uteži in privzete vrednosti
+  so v `core/plan/planCosts.ts` (`PLAN_COSTS`); so nastavitve aplikacije, ne predpisi.
+- **Priključek na omrežje** (`Port.network`, scena v8) se nikoli ne poveže z drugo napravo,
+  samo z izhodom v steni (npr. mešana voda do pip, cirkulacija od pip). Nima ključa.
+- **Izbira parov** `chooseConnections`: najprej ključi, nato celi krogi med dvema napravama
+  po najnižji povprečni ceni na cev (razdalja, kazen za reducirni kos, bonus za dvižni vod
+  in povratek skupaj); samo isti sistem, ven → noter, nikoli dva izhoda, od nadomestnih
+  nastavkov (`H_VWE-1078` / `H_VWE-978`) samo eden.
+- **Izhodi na omrežje** `addNetworkTerminals`: prost priključek brez para dobi izhod v steni
+  (sistem in premer priključka) na najbližjem prostem mestu: stran od vogalov, odprtin,
+  drugih izhodov in naprav pred steno, na višini priključka.
+- **Razporeditev** `layoutEquipment`: naprave v prostoru (ne zunaj, ne tiste z ročnimi
+  cevmi) ob stene, velike talne najprej; stenske s hrbtom na steno in sredino na
+  `wallMountCenter`, talne tudi obrnjene, da priključki gledajo v prostor. Dovoljeno samo
+  brez trkov, z odmiki, razmikom `itemGap`, prostimi vrati in okni in prostim ravnim
+  odsekom vsakega priključka; izbere se najkrajša ocenjena povezava do že postavljenih.
+- **Ključi vlog STV** v javnem katalogu (`dhw-cylinder-cold-inlet`, `-hot-outlet`,
+  `-circulation`, `cold-water-filtered`, `cold-water-reduced`) so predlog aplikacije za
+  običajno strojnico; uporabnik jih lahko spremeni v osebnem katalogu.
+
 ## Dogovori modela (javni katalog)
 
 - **Javni katalog** je v kodi (`src/catalog/public/`, ena datoteka na proizvajalca), viden

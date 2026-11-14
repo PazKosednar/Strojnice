@@ -15,6 +15,12 @@ export const UNASSIGNED = 'nedoloceno'
  * Caleffi, Grundfos). Outer diameters are left empty (they depend on the pipe material).
  * The drain of the safety group keeps UNASSIGNED: there is no drain system yet, so it stays
  * unconnectable.
+ *
+ * Flows follow the port names. Connection keys and network ports are the application's
+ * proposal for a usual DHW plant room, so automatic planning knows what goes where:
+ * cold water filter -> pressure reducer -> safety group -> cylinder H_EK; cylinder H_AB ->
+ * hot inlet of the mixing valve; circulation pump -> cylinder H_EZ. Mixed water (to the taps)
+ * and the circulation return (from the taps) always go to the network (wall terminal).
  */
 export const GENERIC_PRODUCTS: PublicProduct[] = [
   {
@@ -37,6 +43,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           direction: '-x',
           size: '3/4"',
           flow: 'in',
+          connectionKey: 'cold-water-filtered',
         },
         {
           id: 'out',
@@ -46,6 +53,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           direction: '+x',
           size: '3/4"',
           flow: 'out',
+          connectionKey: 'cold-water-reduced',
         },
       ],
       model: {
@@ -88,6 +96,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           direction: '+x',
           size: '3/4"',
           flow: 'out',
+          connectionKey: 'cold-water-filtered',
         },
       ],
       model: {
@@ -121,6 +130,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           direction: '-x',
           size: '3/4" M',
           flow: 'in',
+          connectionKey: 'dhw-cylinder-hot-outlet',
         },
         {
           id: 'cold',
@@ -139,6 +149,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           direction: '+z',
           size: '3/4" M',
           flow: 'out',
+          network: true,
         },
       ],
       model: {
@@ -172,6 +183,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           direction: '-x',
           size: '3/4" M',
           flow: 'in',
+          connectionKey: 'cold-water-reduced',
         },
         {
           id: 'out',
@@ -181,6 +193,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           direction: '+x',
           size: '3/4" F',
           flow: 'out',
+          connectionKey: 'dhw-cylinder-cold-inlet',
         },
         {
           id: 'drain',
@@ -223,6 +236,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           direction: '-x',
           size: 'G 1',
           flow: 'in',
+          network: true,
         },
         {
           id: 'out',
@@ -232,6 +246,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
           direction: '+x',
           size: 'G 1',
           flow: 'out',
+          connectionKey: 'dhw-cylinder-circulation',
         },
       ],
       model: {

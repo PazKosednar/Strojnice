@@ -119,7 +119,7 @@ describe('Vitocal 250-A connection keys', () => {
   it('pair ODU <-> IDU (primary) and IDU B/E <-> the DHW cylinders, nothing else', () => {
     const keys = PUBLIC_PRODUCTS.flatMap(({ type }) =>
       type.ports
-        .filter((p) => p.connectionKey)
+        .filter((p) => p.connectionKey?.startsWith('vitocal-250-a'))
         .map((p) => `${type.id}:${p.id}:${p.connectionKey}:${p.flow}`),
     )
     expect(keys.sort()).toEqual(
@@ -182,6 +182,18 @@ describe('Viessmann Vitocell cylinders', () => {
       'viessmann-vitocell-100-w-cvwa-390',
       'viessmann-vitocell-100-w-cvwa-500',
     ])
+  })
+})
+
+describe('DHW roles (connection keys and network ports)', () => {
+  it('every key has an out and an in end, and network ports carry no key', () => {
+    const ports = PUBLIC_PRODUCTS.flatMap((p) => p.type.ports)
+    const keys = new Set(ports.flatMap((p) => (p.connectionKey ? [p.connectionKey] : [])))
+    for (const key of keys) {
+      const flows = new Set(ports.filter((p) => p.connectionKey === key).map((p) => p.flow))
+      expect([key, [...flows].sort()]).toEqual([key, ['in', 'out']])
+    }
+    for (const p of ports.filter((x) => x.network)) expect(p.connectionKey).toBeUndefined()
   })
 })
 

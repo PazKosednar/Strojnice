@@ -43,6 +43,8 @@ export interface PortRow {
   direction: string
   position: string
   connectionKey: string
+  /** "izstop" / "vstop" and "na omrežje", or empty. */
+  flow: string
   /** A pipe can be connected only with an outer diameter and a known system. */
   connectable: boolean
 }
@@ -62,6 +64,12 @@ export function portRow(port: Port, systems: readonly SystemDef[]): PortRow {
     connectionKey: port.connectionKey
       ? `${port.connectionKey} (${port.flow === 'out' ? 'ven' : 'noter'})`
       : '',
+    flow: [
+      port.flow === 'out' ? 'izstop' : port.flow === 'in' ? 'vstop' : '',
+      port.network ? 'na omrežje' : '',
+    ]
+      .filter(Boolean)
+      .join(', '),
     connectable: Boolean(port.outerDiameter) && Boolean(system),
   }
 }

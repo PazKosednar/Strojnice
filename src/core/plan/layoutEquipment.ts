@@ -1,0 +1,381 @@
+import { clearanceZones } from '../clearances'
+import { bodiesCollide, type Body } from '../collisions'
+import { flowsFit } from '../connect/proposeConnections'
+import {
+  equipmentFootprint,
+  equipmentHeight,
+  footprintSize,
+  normalizeRotation,
+  portWorld,
+  rotationTrig,
+} from '../equipmentGeometry'
+import { planBoxCorners } from '../planBox'
+import type { Equipment, Point, Point3, Port, Scene, Wall } from '../scene'
+import { equipmentBody, wallBodies } from '../sceneWarnings'
+import { wallDirection, wallLength } from '../wallGeometry'
+import { PLAN_COSTS, type PlanCosts } from './planCosts'
+import { insideWalls } from './roomInterior'
+
+export interface LayoutResult {
+  scene: Scene
+  /** Equipment that got a new place. */
+  moved: string[]
+  /** Equipment for which no free place was found (left where it was). */
+  notPlaced: string[]
+}
+
+type Pose = Pick<Equipment, 'position' | 'rotation' | 'elevation'>
+
+interface Stub {
+  owner: string
+  port: Port
+  /** Connection point. */
+  start: Point3
+  /** End of the straight run out of the port. */
+  point: Point3
+  /** Pipe radius (0 when the outer diameter is not entered yet). */
+  radius: number
+}
+
+const manhattan = (a: Point3, b: Point3) =>
+  Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.z - b.z)
+
+function boxBody(box: { bottom: number; height: number } & Parameters<typeof planBoxCorners>[0]) {
+  return {
+    footprint: { kind: 'polygon' as const, points: planBoxCorners(box) },
+    z0: box.bottom,
+    z1: box.bottom + box.height,
+  }
+}
+
+/** Room for doors to open and windows to stay free, on both sides of their wall. */
+function openingBodies(scene: Scene, costs: PlanCosts): Body[] {
+  const bodies: Body[] = []
+  for (const o of scene.openings) {
+    const wall = scene.walls.find((w) => w.id === o.wallId)
+    if (!wall) continue
+    const d = wallDirection(wall)
+    const n = { x: -d.y, y: d.x }
+    const reach = wall.thickness / 2 + (o.type === 'door' ? o.width : costs.windowClearance)
+    const along = (s: number, t: number): Point => ({
+      x: wall.start.x + d.x * s + n.x * t,
+      y: wall.start.y + d.y * s + n.y * t,
+    })
+    bodies.push({
+      footprint: {
+        kind: 'polygon',
+        points: [
+          along(o.offset, -reach),
+          along(o.offset + o.width, -reach),
+          along(o.offset + o.width, reach),
+          along(o.offset, reach),
+        ],
+      },
+      z0: o.sillHeight,
+      z1: o.sillHeight + o.height,
+    })
+  }
+  return bodies
+}
+
+/** Plan points that must lie inside the room for the equipment to stand in it. */
+function outlinePoints(e: Equipment): Point[] {
+  const f = equipmentFootprint(e)
+  if (f.kind === 'polygon') return f.points
+  const r = f.radius - 1
+  return Array.from({ length: 8 }, (_, i) => ({
+    x: f.center.x + r * Math.cos((i * Math.PI) / 4),
+    y: f.center.y + r * Math.sin((i * Math.PI) / 4),
+  }))
+}
+
+function stubsOf(e: Equipment, portStraight: number): Stub[] {
+  return e.type.ports.map((port) => {
+    const { position, direction } = portWorld(e, port)
+    const reach = portStraight + (port.outerDiameter ?? 0) / 2
+    return {
+      owner: e.id,
+      port,
+      start: position,
+      radius: (port.outerDiameter ?? 0) / 2,
+      point: {
+        x: position.x + direction.x * reach,
+        y: position.y + direction.y * reach,
+        z: position.z + direction.z * reach,
+      },
+    }
+  })
+}
+
+/** Box around the straight run of a port, widened by its radius plus `extra`. */
+function stubBody(stub: Stub, extra: number): Body {
+  const r = stub.radius + extra
+  const x0 = Math.min(stub.start.x, stub.point.x) - r
+  const x1 = Math.max(stub.start.x, stub.point.x) + r
+  const y0 = Math.min(stub.start.y, stub.point.y) - r
+  const y1 = Math.max(stub.start.y, stub.point.y) + r
+  return {
+    footprint: {
+      kind: 'polygon',
+      points: [
+        { x: x0, y: y0 },
+        { x: x1, y: y0 },
+        { x: x1, y: y1 },
+        { x: x0, y: y1 },
+      ],
+    },
+    z0: Math.min(stub.start.z, stub.point.z) - r,
+    z1: Math.max(stub.start.z, stub.point.z) + r,
+  }
+}
+
+/** The body grown by `gap` on every side (for the free space between items). */
+function grown(body: Body, gap: number): Body {
+  const f = body.footprint
+  if (f.kind === 'circle') {
+    return { footprint: { ...f, radius: f.radius + gap }, z0: body.z0 - gap, z1: body.z1 + gap }
+  }
+  const c = {
+    x: f.points.reduce((sum, q) => sum + q.x, 0) / f.points.length,
+    y: f.points.reduce((sum, q) => sum + q.y, 0) / f.points.length,
+  }
+  // Rectangle corners move outwards along the diagonal, at least `gap` from every side.
+  const points = f.points.map((p) => {
+    const len = Math.hypot(p.x - c.x, p.y - c.y) || 1
+    const k = (gap * Math.SQRT2) / len
+    return { x: p.x + (p.x - c.x) * k, y: p.y + (p.y - c.y) * k }
+  })
+  return { footprint: { kind: 'polygon', points }, z0: body.z0 - gap, z1: body.z1 + gap }
+}
+
+/** Half of the footprint's extent along the unit plan vector `n`. */
+function support(e: Pick<Equipment, 'type'>, rotation: number, n: Point): number {
+  if (e.type.shape.kind === 'cylinder') return e.type.shape.diameter / 2
+  const { width, depth } = footprintSize(e.type)
+  const { cos, sin } = rotationTrig(rotation)
+  return (
+    (width / 2) * Math.abs(cos * n.x + sin * n.y) + (depth / 2) * Math.abs(-sin * n.x + cos * n.y)
+  )
+}
+
+/**
+ * Height of the bottom of wall-mounted equipment: its middle at `wallMountCenter`, not
+ * lower than `wallMountMinElevation`, its top (with the top clearance) within the wall.
+ */
+function wallElevation(e: Equipment, wall: Wall, costs: PlanCosts): number {
+  const height = equipmentHeight(e.type)
+  const highest = wall.height - (e.type.clearances?.top ?? 0) - height
+  const wanted = Math.max(costs.wallMountMinElevation, costs.wallMountCenter - height / 2)
+  return Math.max(0, Math.round(Math.min(wanted, highest)))
+}
+
+/** Poses against every wall face inside the room: back to the wall, or turned. */
+function candidatePoses(scene: Scene, e: Equipment, costs: PlanCosts): (Pose & { turn: number })[] {
+  const poses: (Pose & { turn: number })[] = []
+  const step = Math.max(costs.layoutStep, 1)
+  for (const wall of scene.walls) {
+    const length = wallLength(wall)
+    const d = wallDirection(wall)
+    for (const side of [1, -1]) {
+      const n = { x: -d.y * side, y: d.x * side }
+      const mid = {
+        x: wall.start.x + (d.x * length) / 2 + n.x * (wall.thickness / 2 + 10),
+        y: wall.start.y + (d.y * length) / 2 + n.y * (wall.thickness / 2 + 10),
+      }
+      if (!insideWalls(scene.walls, mid)) continue
+      // Back (local +y) into the wall: (-sin θ, cos θ) = -n.
+      const back = normalizeRotation((Math.atan2(n.x, -n.y) * 180) / Math.PI)
+      const turns = e.type.mounting === 'wall' ? [0] : [0, 90, 270, 180]
+      const elevation = e.type.mounting === 'wall' ? wallElevation(e, wall, costs) : 0
+      for (const turn of turns) {
+        const rotation = normalizeRotation(back + turn)
+        const offset = wall.thickness / 2 + support(e, rotation, n)
+        for (let along = 0; along <= length; along += step) {
+          poses.push({
+            position: {
+              x: Math.round(wall.start.x + d.x * along + n.x * offset) + 0,
+              y: Math.round(wall.start.y + d.y * along + n.y * offset) + 0,
+            },
+            rotation,
+            elevation,
+            turn,
+          })
+        }
+      }
+    }
+  }
+  return poses
+}
+
+interface World {
+  /** Walls, obstacles, forbidden zones, openings to keep free. */
+  solids: Body[]
+  /** Equipment standing (placed or fixed). */
+  items: Equipment[]
+  stubs: Stub[]
+}
+
+function fits(scene: Scene, world: World, e: Equipment, costs: PlanCosts): boolean {
+  if (!outlinePoints(e).every((p) => insideWalls(scene.walls, p))) return false
+  const body = equipmentBody(e)
+  if (world.solids.some((s) => bodiesCollide(body, s))) return false
+  const others = world.items.map(equipmentBody)
+  // Room between items for pipes and hands.
+  const roomy = grown(body, costs.itemGap)
+  if (others.some((o) => bodiesCollide(roomy, o))) return false
+  const zones = clearanceZones(e)
+  const walls = wallBodies(scene).map((w) => w.body)
+  if (zones.some((z) => [...walls, ...others].some((o) => bodiesCollide(z, o)))) return false
+  if (world.items.some((o) => clearanceZones(o).some((z) => bodiesCollide(z, body)))) {
+    return false
+  }
+  // Every port must keep its straight run free (with the pipe spacing) and inside the room.
+  const wallHeight = Math.max(...scene.walls.map((w) => w.height))
+  const spacing = scene.settings.pipeSpacing
+  const otherStubs = world.stubs.map((s) => stubBody(s, 0))
+  for (const stub of stubsOf(e, scene.settings.portStraight)) {
+    if (!insideWalls(scene.walls, stub.point)) return false
+    if (stub.point.z > wallHeight) return false
+    const run = stubBody(stub, 0)
+    const wide = stubBody(stub, spacing)
+    if (walls.some((w) => bodiesCollide(run, w))) return false
+    if (others.some((o) => bodiesCollide(wide, o))) return false
+    if (otherStubs.some((o) => bodiesCollide(wide, o))) return false
+  }
+  if (world.stubs.some((st) => bodiesCollide(stubBody(st, spacing), body))) return false
+  return true
+}
+
+/** Estimated pipe length from the ports of `e` to fitting ports of equipment already standing. */
+function connectionCost(scene: Scene, world: World, e: Equipment, costs: PlanCosts): number {
+  let total = 0
+  for (const stub of stubsOf(e, scene.settings.portStraight)) {
+    // Network ports go to a wall, which is always near: they do not pull items together.
+    if (stub.port.network) continue
+    const fitting = world.stubs.filter(
+      (s) =>
+        !s.port.network && s.port.systemId === stub.port.systemId && flowsFit(s.port, stub.port),
+    )
+    const keyed = fitting.filter(
+      (s) => stub.port.connectionKey && s.port.connectionKey === stub.port.connectionKey,
+    )
+    let best = Infinity
+    for (const s of keyed.length > 0 ? keyed : fitting) {
+      const reducer =
+        s.port.outerDiameter !== undefined &&
+        stub.port.outerDiameter !== undefined &&
+        s.port.outerDiameter !== stub.port.outerDiameter
+          ? costs.diameterMismatch
+          : 0
+      best = Math.min(best, manhattan(s.point, stub.point) + reducer)
+    }
+    if (best < Infinity) total += best
+  }
+  return total
+}
+
+function cornerDistance(scene: Scene, p: Point): number {
+  let best = Infinity
+  for (const w of scene.walls) {
+    for (const c of [w.start, w.end]) best = Math.min(best, Math.hypot(c.x - p.x, c.y - p.y))
+  }
+  return best
+}
+
+/** Equipment to arrange: inside the room and without manual pipes. Big floor items first. */
+function arrangeOrder(scene: Scene): Equipment[] {
+  const manual = new Set(
+    scene.pipes
+      .filter((p) => p.mode === 'manual')
+      .flatMap((p) => [p.from, p.to])
+      .flatMap((end) => (end.kind === 'port' ? [end.equipmentId] : [])),
+  )
+  const area = (e: Equipment) => {
+    const { width, depth } = footprintSize(e.type)
+    return width * depth
+  }
+  return scene.equipment
+    .filter((e) => !manual.has(e.id) && insideWalls(scene.walls, e.position))
+    .sort(
+      (a, b) =>
+        Number(a.type.mounting === 'wall') - Number(b.type.mounting === 'wall') ||
+        area(b) - area(a) ||
+        (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0),
+    )
+}
+
+/**
+ * Arranges the equipment in the room without asking. Each item, the big floor items first,
+ * goes to the best place against a wall face inside the room: wall-mounted items with their
+ * back to the wall, their middle at `wallMountCenter`, floor items back to the wall or turned so their ports
+ * face the room. A place is allowed only when the item does not collide with walls, other
+ * equipment, obstacles or forbidden zones, keeps its own and the others' clearances, keeps
+ * doors and windows free and every port has its straight run free inside the room. Of the
+ * allowed places the one with the shortest estimated pipes to the items already standing
+ * wins (connection keys first; a reducer counts as `diameterMismatch`), then the one nearer
+ * a corner. Equipment outside the room (e.g. an outdoor unit) and equipment with manual
+ * pipes stays where it is. Deterministic.
+ */
+export function layoutEquipment(scene: Scene, costs: PlanCosts = PLAN_COSTS): LayoutResult {
+  const order = arrangeOrder(scene)
+  const moving = new Set(order.map((e) => e.id))
+  const fixed = scene.equipment.filter((e) => !moving.has(e.id))
+  const solids: Body[] = [
+    ...wallBodies(scene).map((w) => w.body),
+    ...scene.obstacles.map(boxBody),
+    ...scene.zones.filter((z) => z.kind === 'forbidden').map(boxBody),
+    ...openingBodies(scene, costs),
+  ]
+  const world: World = {
+    solids,
+    items: [...fixed],
+    stubs: fixed.flatMap((e) => stubsOf(e, scene.settings.portStraight)),
+  }
+
+  const placed = new Map<string, Pose>()
+  const notPlaced: string[] = []
+  for (const item of order) {
+    let best: { pose: Pose; cost: number } | null = null
+    for (const pose of candidatePoses(scene, item, costs)) {
+      const candidate: Equipment = { ...item, ...pose }
+      const cost =
+        connectionCost(scene, world, candidate, costs) +
+        (pose.turn === 0 ? 0 : costs.turnPenalty) +
+        costs.cornerWeight * cornerDistance(scene, pose.position)
+      if (best && cost >= best.cost) continue
+      if (!fits(scene, world, candidate, costs)) continue
+      best = {
+        pose: { position: pose.position, rotation: pose.rotation, elevation: pose.elevation },
+        cost,
+      }
+    }
+    const standing: Equipment = best ? { ...item, ...best.pose } : item
+    if (best) placed.set(item.id, best.pose)
+    else notPlaced.push(item.id)
+    world.items.push(standing)
+    world.stubs.push(...stubsOf(standing, scene.settings.portStraight))
+  }
+
+  const moved = [...placed.keys()].filter((id) => {
+    const before = scene.equipment.find((e) => e.id === id)!
+    const after = placed.get(id)!
+    return (
+      before.position.x !== after.position.x ||
+      before.position.y !== after.position.y ||
+      before.rotation !== after.rotation ||
+      before.elevation !== after.elevation
+    )
+  })
+  const equipment = scene.equipment.map((e) => {
+    const pose = placed.get(e.id)
+    return pose ? { ...e, ...pose } : e
+  })
+  // Automatic pipes at moved equipment lose their route; the caller routes them again.
+  const movedSet = new Set(moved)
+  const touches = (end: { kind: string; equipmentId?: string }) =>
+    end.kind === 'port' && movedSet.has(end.equipmentId!)
+  const pipes = scene.pipes.map((p) =>
+    p.mode === 'auto' && (touches(p.from) || touches(p.to)) ? { ...p, route: [] } : p,
+  )
+  return { scene: { ...scene, equipment, pipes }, moved, notPlaced }
+}

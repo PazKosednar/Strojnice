@@ -14,6 +14,20 @@ export const PLAN_COSTS = {
   facingWallBonus: 300,
   /** Lowest axis height of a wall terminal above the floor (plus the pipe radius). */
   terminalMinHeight: 150,
+  /** Search step along the walls when arranging equipment. */
+  layoutStep: 50,
+  /** Height of the middle of wall-mounted equipment placed automatically. */
+  wallMountCenter: 1300,
+  /** Free space kept between neighbouring items (pipes and hands). */
+  itemGap: 100,
+  /** Lowest bottom edge of wall-mounted equipment placed automatically. */
+  wallMountMinElevation: 300,
+  /** Free depth kept in front of and behind a window. */
+  windowClearance: 300,
+  /** Cost of a floor item not standing with its back to the wall (ports turned to the room). */
+  turnPenalty: 400,
+  /** Cost per mm from the nearest room corner (keeps the free floor in one piece). */
+  cornerWeight: 0.2,
 }
 
 export type PlanCosts = typeof PLAN_COSTS

@@ -25,8 +25,10 @@ export interface PortDraft {
   outerDiameter: string
   /** Connection key (exact text); empty = none. */
   connectionKey: string
-  /** Flow at the port; '' = none (only together with a key). */
+  /** Flow at the port; '' = not entered (required with a key). */
   flow: PortFlow | ''
+  /** Always connected to the network (wall terminal), never to another item. */
+  network: boolean
 }
 
 export type ClearanceSideKey = keyof Clearances
@@ -109,6 +111,7 @@ export function draftFromType(type: EquipmentType): TypeDraft {
       outerDiameter: p.outerDiameter === undefined ? '' : String(p.outerDiameter),
       connectionKey: p.connectionKey ?? '',
       flow: p.flow ?? '',
+      network: p.network === true,
     })),
     ...(type.model ? { model: type.model } : {}),
   }
@@ -127,6 +130,7 @@ export function emptyPortDraft(id: string, systemId: string): PortDraft {
     outerDiameter: '',
     connectionKey: '',
     flow: '',
+    network: false,
   }
 }
 
@@ -143,6 +147,7 @@ const MESSAGES = {
   portCoordinate: 'Vnesi celo število v mm.',
   portDiameter: 'Premer mora biti celo število v mm, večje od 0, ali prazno.',
   portKey: 'Ključ povezave potrebuje tok (ven ali noter).',
+  portNetworkKey: 'Priključek na omrežje nima ključa povezave.',
 }
 
 /** Field key -> Slovenian message. Port fields use `ports.<index>.<field>`. */
@@ -198,6 +203,7 @@ export function draftToType(draft: TypeDraft): DraftResult {
     // The key is an exact identifier: kept as typed, only checked for being complete.
     const key = p.connectionKey
     if (key.trim() !== '' && p.flow === '') errors[`ports.${i}.connectionKey`] = MESSAGES.portKey
+    if (key.trim() !== '' && p.network) errors[`ports.${i}.connectionKey`] = MESSAGES.portNetworkKey
     return {
       id: p.id,
       name: p.name.trim(),
@@ -208,6 +214,7 @@ export function draftToType(draft: TypeDraft): DraftResult {
       ...(typeof diameter === 'number' && diameter > 0 ? { outerDiameter: diameter } : {}),
       ...(key.trim() !== '' ? { connectionKey: key } : {}),
       ...(p.flow !== '' ? { flow: p.flow } : {}),
+      ...(p.network ? { network: true } : {}),
     }
   })
 

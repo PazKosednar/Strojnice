@@ -31,6 +31,13 @@ export interface FreeEnd {
   connectionKey?: string
   /** Flow at a port (out of / into its equipment); unknown at terminals. */
   flow?: 'out' | 'in'
+  /** The port goes only to a wall terminal. */
+  network?: boolean
+}
+
+/** A network port pairs only with a wall terminal. */
+export function networkFits(a: FreeEnd, b: FreeEnd): boolean {
+  return (!a.network || b.end.kind === 'terminal') && (!b.network || a.end.kind === 'terminal')
 }
 
 /** Two ends can carry one stream only out -> in; an unknown flow fits either. */
@@ -65,6 +72,7 @@ export function freeEnds(scene: Scene): FreeEnd[] {
         ? { connectionKey: resolved.port.connectionKey }
         : {}),
       ...(resolved.kind === 'port' && resolved.port.flow ? { flow: resolved.port.flow } : {}),
+      ...(resolved.kind === 'port' && resolved.port.network ? { network: true } : {}),
     })
   }
   // Deterministic order: by label (tags are exact identifiers), then by key.
@@ -118,7 +126,11 @@ export function proposeConnections(scene: Scene): ConnectionProposal[] {
 
   const plain = ends.filter((e) => !keyMatched.has(e.key))
   const sameSystem = (e: FreeEnd, o: FreeEnd) =>
-    o.owner !== e.owner && o.systemId === e.systemId && o.key !== e.key && flowsFit(e, o)
+    o.owner !== e.owner &&
+    o.systemId === e.systemId &&
+    o.key !== e.key &&
+    flowsFit(e, o) &&
+    networkFits(e, o)
   const sameDiameter = (e: FreeEnd) =>
     plain.filter((o) => sameSystem(e, o) && o.diameter === e.diameter)
   /** Every free end of the same system on another item, the same outer diameter first. */

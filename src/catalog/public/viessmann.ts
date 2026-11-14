@@ -161,6 +161,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN25 (Ø33.7)',
           flow: 'out',
+          connectionKey: 'dhw-cylinder-hot-outlet',
           outerDiameter: 34,
         },
         {
@@ -171,6 +172,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN20 (Ø26.9)',
           flow: 'in',
+          connectionKey: 'dhw-cylinder-circulation',
           outerDiameter: 27,
         },
         {
@@ -203,6 +205,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN25 (Ø33.7)',
           flow: 'in',
+          connectionKey: 'dhw-cylinder-cold-inlet',
           outerDiameter: 34,
         },
       ],
@@ -344,6 +347,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN32 (Ø42.4)',
           flow: 'out',
+          connectionKey: 'dhw-cylinder-hot-outlet',
           outerDiameter: 42,
         },
         {
@@ -354,6 +358,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN20 (Ø26.9)',
           flow: 'in',
+          connectionKey: 'dhw-cylinder-circulation',
           outerDiameter: 27,
         },
         {
@@ -386,6 +391,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN32 (Ø42.4)',
           flow: 'in',
+          connectionKey: 'dhw-cylinder-cold-inlet',
           outerDiameter: 42,
         },
       ],
@@ -420,6 +426,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN32 (Ø42.4)',
           flow: 'out',
+          connectionKey: 'dhw-cylinder-hot-outlet',
           outerDiameter: 42,
         },
         {
@@ -430,6 +437,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN20 (Ø26.9)',
           flow: 'in',
+          connectionKey: 'dhw-cylinder-circulation',
           outerDiameter: 27,
         },
         {
@@ -462,6 +470,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN32 (Ø42.4)',
           flow: 'in',
+          connectionKey: 'dhw-cylinder-cold-inlet',
           outerDiameter: 42,
         },
       ],

@@ -108,6 +108,11 @@ export interface Port {
    * (out -> in) (scene v8).
    */
   flow?: PortFlow
+  /**
+   * The port always goes to the building's network (a wall terminal), never to another item:
+   * e.g. mixed hot water to the taps or the circulation return from them (scene v8).
+   */
+  network?: boolean
 }
 
 export type PortFlow = 'out' | 'in'

@@ -130,6 +130,7 @@ export function TypeDetails({ type, manufacturer, simplified, systems, actions, 
                           {row.connectionKey && (
                             <div className="small">ključ: {row.connectionKey}</div>
                           )}
+                          {row.flow && <div className="small muted">{row.flow}</div>}
                         </td>
                         <td>
                           <span
