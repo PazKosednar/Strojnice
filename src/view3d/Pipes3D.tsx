@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Matrix4, Quaternion, Vector3 } from 'three'
 import type { PipeElbow3d, PipeSegment3d, Pipes3d } from '../core/pipesTo3d'
 import type { PipeLook } from '../stores/editorStore'
+import { clickHandlers, type ClickHandlers } from './clickHandlers'
 import { illustrationTextures } from './textures'
 
 const UP = new Vector3(0, 1, 0)
@@ -63,8 +64,9 @@ function InsulationMaterial({ color, look, highlight, ghost }: MaterialProps) {
 /** Cylinder between two points with the pipe's true outer diameter. */
 function Segment({
   segment,
+  handlers,
   ...material
-}: { segment: PipeSegment3d } & Omit<MaterialProps, 'color'>) {
+}: { segment: PipeSegment3d; handlers?: ClickHandlers } & Omit<MaterialProps, 'color'>) {
   const [sx, sy, sz] = segment.start
   const [ex, ey, ez] = segment.end
   const { position, quaternion, length } = useMemo(() => {
@@ -79,7 +81,7 @@ function Segment({
   if (length < 1e-6) return null
   const outer = segment.radius + (segment.insulation ?? 0)
   return (
-    <group position={position} quaternion={quaternion}>
+    <group position={position} quaternion={quaternion} {...handlers}>
       <mesh>
         <cylinderGeometry args={[segment.radius, segment.radius, length, 20]} />
         <PipeMaterial color={segment.color} {...material} />
@@ -111,7 +113,11 @@ function FittingRing({
 }
 
 /** Smooth bend: a quarter torus turned into the plane of the two runs. */
-function Elbow({ elbow, ...material }: { elbow: PipeElbow3d } & Omit<MaterialProps, 'color'>) {
+function Elbow({
+  elbow,
+  handlers,
+  ...material
+}: { elbow: PipeElbow3d; handlers?: ClickHandlers } & Omit<MaterialProps, 'color'>) {
   const matrix = useMemo(() => {
     const x = new Vector3(...elbow.xAxis)
     const y = new Vector3(...elbow.yAxis)
@@ -131,7 +137,7 @@ function Elbow({ elbow, ...material }: { elbow: PipeElbow3d } & Omit<MaterialPro
   const outer = elbow.radius + (elbow.insulation ?? 0)
   const insulated = outer > elbow.radius
   return (
-    <>
+    <group {...handlers}>
       <mesh matrix={matrix} matrixAutoUpdate={false}>
         <torusGeometry args={[elbow.bendRadius, elbow.radius, 14, 12, Math.PI / 2]} />
         <PipeMaterial color={elbow.color} {...material} shape="bend" />
@@ -147,7 +153,7 @@ function Elbow({ elbow, ...material }: { elbow: PipeElbow3d } & Omit<MaterialPro
           <FittingRing key={i} at={end.at} axis={end.axis} radius={elbow.radius} {...material} />
         ))
       )}
-    </>
+    </group>
   )
 }
 
@@ -158,6 +164,8 @@ interface Props {
   look?: PipeLook
   /** Proposed pipes (not yet accepted) are drawn transparent. */
   ghost?: boolean
+  /** Click on a pipe (not after dragging the view). */
+  onSelect?: (pipeId: string) => void
 }
 
 /** Pipes (straight runs, bends) and wall-terminal stubs. */
@@ -167,8 +175,11 @@ export function Pipes3D({
   selectedPipeId,
   look = 'system',
   ghost = false,
+  onSelect,
 }: Props) {
   const visible = (systemId: string) => !hiddenSystems.includes(systemId)
+  const pick = (pipeId: string) =>
+    clickHandlers(onSelect && pipeId ? () => onSelect(pipeId) : undefined)
   return (
     <group>
       {pipes.segments
@@ -176,6 +187,7 @@ export function Pipes3D({
         .map((s) => (
           <Segment
             key={s.key}
+            handlers={pick(s.pipeId)}
             segment={s}
             look={look}
             highlight={s.pipeId === selectedPipeId}
@@ -187,6 +199,7 @@ export function Pipes3D({
         .map((e) => (
           <Elbow
             key={e.key}
+            handlers={pick(e.pipeId)}
             elbow={e}
             look={look}
             highlight={e.pipeId === selectedPipeId}

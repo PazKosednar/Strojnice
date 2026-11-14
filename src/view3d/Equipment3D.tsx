@@ -4,6 +4,7 @@ import { Quaternion, Vector3 } from 'three'
 import type { Equipment3d, Port3d } from '../core/equipmentTo3d'
 import { ModelMesh } from './ModelMesh'
 import { TagLabel } from './TagLabel'
+import { clickHandlers } from './clickHandlers'
 import { illustrationTextures } from './textures'
 
 const COLORS = {
@@ -49,6 +50,8 @@ interface Props {
   /** Symbolic port stubs (the catalogue preview draws its own markers). */
   showPorts?: boolean
   showTag?: boolean
+  /** Click on the item (not after dragging the view). */
+  onSelect?: () => void
 }
 
 /** One placed equipment item: body in true dimensions, port stubs and the tag label. */
@@ -59,6 +62,7 @@ export function Equipment3D({
   hiddenSystems,
   showPorts = true,
   showTag = true,
+  onSelect,
 }: Props) {
   const color = conflict ? COLORS.conflict : selected ? COLORS.selected : COLORS.body
   const geometry =
@@ -83,7 +87,7 @@ export function Equipment3D({
     </mesh>
   )
   return (
-    <group>
+    <group {...clickHandlers(onSelect)}>
       {item.model ? (
         <>
           <ModelMesh

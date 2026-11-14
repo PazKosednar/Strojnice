@@ -2,6 +2,7 @@ import { OrbitControls } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
 import { useMemo, useState } from 'react'
 import { equipmentTo3d } from '../core/equipmentTo3d'
+import { focusOf } from '../core/focus3d'
 import { pipesTo3d } from '../core/pipesTo3d'
 import { pointTo3d, sceneToBoxes, spaceToBoxes, wallBaseBoxes } from '../core/sceneToBoxes'
 import { WALL_BASE_HEIGHT, wallFacings } from '../core/wallVisibility'
@@ -18,11 +19,15 @@ import { Walls3D } from './Walls3D'
 
 /**
  * 3D view of the scene in the editor store. Pure projection: it derives primitives from the
- * scene on every change and holds no geometry state of its own. Editing is 2D-only.
+ * scene on every change and holds no geometry state of its own. Editing is 2D-only; a click
+ * on equipment or a pipe selects it and the camera turns to it (orbit and zoom around it).
  */
 export default function View3D() {
   const scene = useShownScene()
   const selection = useEditorStore((s) => s.selection)
+  const select = useEditorStore((s) => s.select)
+  const focus = useMemo(() => focusOf(scene, selection), [scene, selection])
+  const focusKey = selection ? `${selection.kind}:${selection.id}` : null
   const boxes = useMemo(() => sceneToBoxes(scene), [scene])
   const equipment = useMemo(() => equipmentTo3d(scene), [scene])
   const conflicts = useMemo(() => equipmentWithConflicts(sceneWarnings(scene)), [scene])
@@ -73,6 +78,7 @@ export default function View3D() {
           hiddenSystems={hiddenSystems}
           selectedPipeId={selection?.kind === 'pipe' ? selection.id : null}
           look={pipeLook}
+          onSelect={(id) => select({ kind: 'pipe', id })}
         />
         {equipment.map((item) => (
           <Equipment3D
@@ -81,6 +87,7 @@ export default function View3D() {
             selected={selection?.kind === 'equipment' && selection.id === item.id}
             conflict={conflicts.has(item.id)}
             hiddenSystems={hiddenSystems}
+            onSelect={() => select({ kind: 'equipment', id: item.id })}
           />
         ))}
         {proposedPipes && (
@@ -99,8 +106,8 @@ export default function View3D() {
           }
         />
         <Highlight3D position={highlight ? pointTo3d(highlight) : null} />
-        <OrbitControls makeDefault enableDamping={false} />
-        <CameraRig boxes={boxes} resetToken={resetToken} />
+        <OrbitControls makeDefault enableDamping={false} minDistance={0.2} />
+        <CameraRig boxes={boxes} resetToken={resetToken} focus={focus} focusKey={focusKey} />
       </Canvas>
       <button type="button" className="view3d-reset" onClick={() => setResetToken((t) => t + 1)}>
         Ponastavi pogled
