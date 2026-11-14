@@ -1,6 +1,7 @@
 import { useGLTF } from '@react-three/drei'
 import { Component, Suspense, use, useMemo, type ReactNode } from 'react'
 import type { Vec3 } from '../core/sceneToBoxes'
+import { DRACO_DECODER_PATH } from '../lib/draco'
 import { modelObjectUrl } from '../lib/modelsApi'
 
 interface Props {
@@ -22,7 +23,8 @@ function LoadedModel({
   offset,
   base,
 }: Omit<Props, 'path'> & { url: string }) {
-  const gltf = useGLTF(url)
+  // Draco-compressed models are decoded with the app's own decoder (no external download).
+  const gltf = useGLTF(url, DRACO_DECODER_PATH)
   // Every placed item needs its own copy of the scene graph.
   const scene = useMemo(() => gltf.scene.clone(true), [gltf.scene])
   return (

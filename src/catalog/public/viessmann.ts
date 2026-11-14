@@ -142,7 +142,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       shape: { kind: 'cylinder', diameter: 682, height: 1688 },
       mounting: 'floor',
       // Ports from files/3dmodels/Vitocell-100-V-CVWB-300L.ports.json (positions and directions as given).
-      // Systems are a proposal: pomen nepotrjen (meaning of the labels not confirmed).
+      // Systems are a proposal: pomen oznak nepotrjen (meaning of the labels not confirmed).
       ports: [
         {
           id: 'H_AB',
@@ -210,7 +210,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       shape: { kind: 'cylinder', diameter: 588, height: 1333 },
       mounting: 'floor',
       // Ports from files/3dmodels/Vitocell-100-E-SVWA-200L.ports.json (positions and directions as given).
-      // Systems are a proposal: pomen nepotrjen (meaning of the labels not confirmed).
+      // Systems are a proposal: pomen oznak nepotrjen (meaning of the labels not confirmed).
       ports: [
         {
           id: 'H_VWE-1078',
@@ -269,7 +269,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       shape: { kind: 'box', width: 450, depth: 382, height: 925 },
       mounting: 'wall',
       // Ports from files/3dmodels/Vitocell-100-E-SVPA-46L.ports.json (positions and directions as given).
-      // Systems are a proposal: pomen nepotrjen (meaning of the labels not confirmed).
+      // Systems are a proposal: pomen oznak nepotrjen (meaning of the labels not confirmed).
       ports: [
         {
           id: 'H_RWE',
@@ -310,7 +310,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       shape: { kind: 'cylinder', diameter: 862, height: 1624 },
       mounting: 'floor',
       // Ports from files/3dmodels/Vitocell-100-W-CVWA-390L.ports.json (positions and directions as given).
-      // Systems are a proposal: pomen nepotrjen (meaning of the labels not confirmed).
+      // Systems are a proposal: pomen oznak nepotrjen (meaning of the labels not confirmed).
       ports: [
         {
           id: 'H_AB',
@@ -378,7 +378,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       shape: { kind: 'cylinder', diameter: 862, height: 1948 },
       mounting: 'floor',
       // Ports from files/3dmodels/Vitocell-100-W-CVWA-500L.ports.json (positions and directions as given).
-      // Systems are a proposal: pomen nepotrjen (meaning of the labels not confirmed).
+      // Systems are a proposal: pomen oznak nepotrjen (meaning of the labels not confirmed).
       ports: [
         {
           id: 'H_AB',

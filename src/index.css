@@ -489,6 +489,15 @@ body,
   border-bottom: 1px solid #eee;
 }
 
+.catalog-list .badge {
+  align-self: flex-start;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: #fff4d6;
+  color: #7a5600;
+  font-size: 0.8em;
+}
+
 .catalog-list li.active {
   background: #eef4ff;
 }

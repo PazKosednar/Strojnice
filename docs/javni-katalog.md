@@ -30,7 +30,27 @@ dopolni ali doda svoje tipe.
      `size` (besedilo, npr. `DN25`) in `outerDiameter` (mm, potreben za cevi).
    - `clearances`: servisni odmiki iz navodil (`front`, `back`, `left`, `right`, `top`).
    - `model.rotation`: 0/90/180/270, da je sprednja stran modela spredaj.
+   - `simplified: true` (pri izdelku, ne pri tipu): poenostavljen model s približnimi
+     merami; katalog ga označi z »poenostavljeno«.
 4. Zaženi `npm test`: test preveri, da je vsak izdelek veljaven, da so id-ji enolični in da
    datoteka modela obstaja.
 
 Sprememba izdelka ne spremeni že postavljenih naprav v projektih (te imajo svojo kopijo tipa).
+
+## Stisnjeni modeli (Draco) in os Z navzgor
+
+- Modeli s stiskanjem Draco (`KHR_draco_mesh_compression`) se naložijo z dekoderjem, ki ga
+  streže aplikacija (`public/draco/`, kopija `three/examples/jsm/libs/draco/gltf/`; test
+  preveri, da se ujema z nameščenim three.js). Ob posodobitvi three.js datoteke kopiraj znova.
+- `scripts/measure-model.mjs` Draca ne more dekodirati (potrebuje Web Worker); pri takih
+  datotekah izmeri obseg iz min/max akcesorjev POSITION. Preveri ga v brskalniku
+  (»Prevzemi mere iz modela« v obrazcu tipa).
+- Nekatere knjižnice BIM izvozijo GLB z osjo Z navzgor (glTF zahteva Y). Tak model obrni z
+  `node scripts/glb-z-up.mjs <vhod.glb> <izhod.glb>`: doda samo korensko vozlišče z
+  rotacijo, geometrija ostane nespremenjena.
+
+## Licence modelov
+
+Modeli Viessmann in Reflex so s portalov proizvajalcev (Viessmann, Reflex BIM Library).
+**Pogoji uporabe še niso preverjeni**; preveri jih pred javno objavo aplikacije. Generični
+modeli (`public/library/generic/`) so poenostavljeni modeli, narejeni po tehničnih listih.

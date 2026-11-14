@@ -1,4 +1,6 @@
+import { GENERIC_PRODUCTS } from './generic'
 import type { PublicProduct } from './product'
+import { REFLEX } from './reflex'
 import { VIESSMANN } from './viessmann'
 
 export type { PublicProduct } from './product'
@@ -7,7 +9,11 @@ export type { PublicProduct } from './product'
  * Public catalogue: products of all manufacturers, the same for every user. To add a
  * manufacturer, create its file next to this one and list it here (docs/javni-katalog.md).
  */
-export const PUBLIC_PRODUCTS: readonly PublicProduct[] = [...VIESSMANN]
+export const PUBLIC_PRODUCTS: readonly PublicProduct[] = [
+  ...VIESSMANN,
+  ...REFLEX,
+  ...GENERIC_PRODUCTS,
+]
 
 /** Products grouped by manufacturer, manufacturers and products sorted by name. */
 export function groupByManufacturer(

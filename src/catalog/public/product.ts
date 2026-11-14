@@ -6,5 +6,7 @@ import type { EquipmentType } from '../../core/scene'
  */
 export interface PublicProduct {
   manufacturer: string
+  /** Simplified model with approximate dimensions; the catalogue labels it "poenostavljeno". */
+  simplified?: boolean
   type: EquipmentType
 }

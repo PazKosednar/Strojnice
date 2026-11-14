@@ -27,11 +27,12 @@ export function PublicCatalogList({ onCopy }: Props) {
         <div key={group.manufacturer}>
           <h4>{group.manufacturer}</h4>
           <ul className="catalog-list">
-            {group.products.map(({ type }) => {
+            {group.products.map(({ type, simplified }) => {
               const active = tool === 'equipment' && placingType?.id === type.id
               return (
                 <li key={type.id} className={active ? 'active' : undefined}>
                   <strong>{type.name}</strong>
+                  {simplified && <span className="badge">poenostavljeno</span>}
                   <span className="muted small">{describeType(type)}</span>
                   <span className="row">
                     <button type="button" aria-pressed={active} onClick={() => startPlacing(type)}>

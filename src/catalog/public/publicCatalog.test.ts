@@ -33,7 +33,7 @@ describe('public catalogue', () => {
 
   it.each(PUBLIC_PRODUCTS.map((p) => [p.type.name, p] as const))(
     '%s has ports within its extents (the model, when there is one), with an outer diameter',
-    (_name, { type }) => {
+    (_name, { type, simplified }) => {
       const { shape } = type
       // Connection nozzles may stick out of the casing, so a model's extents count when
       // there is one (model x = local x, model z towards the viewer = local -y, model y up).
@@ -63,7 +63,10 @@ describe('public catalogue', () => {
           expect(v, `${port.id}.${axis}`).toBeGreaterThanOrEqual(local[axis][0]! - 1)
           expect(v, `${port.id}.${axis}`).toBeLessThanOrEqual(local[axis][1]! + 1)
         }
-        expect(port.outerDiameter, `${port.id}.outerDiameter`).toBeGreaterThan(0)
+        // Simplified models: the port files give no diameter (to be entered by the user).
+        if (!simplified) {
+          expect(port.outerDiameter, `${port.id}.outerDiameter`).toBeGreaterThan(0)
+        }
       }
     },
   )
@@ -165,5 +168,71 @@ describe('Viessmann Vitocell cylinders', () => {
     const vitocell = PUBLIC_PRODUCTS.filter((p) => p.type.id.includes('vitocell'))
     expect(vitocell).toHaveLength(5)
     expect(vitocell.flatMap((p) => p.type.ports).some((p) => p.connectionKey)).toBe(false)
+  })
+})
+
+describe('simplified generic models', () => {
+  const generic = PUBLIC_PRODUCTS.filter((p) => p.manufacturer === 'Generično')
+  const type = (id: string) => generic.find((p) => p.type.id === id)!.type
+
+  it('are five wall-mounted products labelled as simplified', () => {
+    expect(generic).toHaveLength(5)
+    for (const product of generic) {
+      expect(product.simplified).toBe(true)
+      expect(product.type.mounting).toBe('wall')
+      expect(product.type.name).toContain('(poenostavljen model, mere približne)')
+    }
+    expect(PUBLIC_PRODUCTS.filter((p) => p.simplified)).toEqual(generic)
+  })
+
+  it('have the ports of the port files, without size, diameter or system', () => {
+    expect(
+      type('generic-mesalni-ventil-caleffi-521-3-4').ports.map((p) => [
+        p.id,
+        p.name,
+        p.position,
+        p.direction,
+      ]),
+    ).toEqual([
+      ['hot', 'topla voda (vstop)', { x: -72, y: 22, z: 40 }, '-x'],
+      ['cold', 'hladna voda (vstop)', { x: 72, y: 22, z: 40 }, '+x'],
+      ['mix', 'mešana voda (izstop)', { x: 0, y: 22, z: 156 }, '+z'],
+    ])
+    expect(type('generic-varnostna-skupina-caleffi-5261-3-4').shape).toEqual({
+      kind: 'box',
+      width: 98,
+      depth: 69,
+      height: 122,
+    })
+    for (const port of generic.flatMap((p) => p.type.ports)) {
+      expect(port.size).toBe('')
+      expect(port.outerDiameter).toBeUndefined()
+      expect(port.systemId).toBe('nedoloceno')
+    }
+  })
+})
+
+describe('Reflex', () => {
+  const reflex = PUBLIC_PRODUCTS.filter((p) => p.manufacturer === 'Reflex')
+
+  it('has the three products, without ports (the models carry no port data)', () => {
+    expect(reflex.map((p) => [p.type.id, p.type.tagPrefix, p.type.mounting])).toEqual([
+      ['reflex-n-35-7208501', 'EV', 'wall'],
+      ['reflex-refix-dd-25-7380400', 'EV', 'wall'],
+      ['reflex-fillset-compact-twist-6811805', 'FS', 'wall'],
+    ])
+    expect(reflex.flatMap((p) => p.type.ports)).toEqual([])
+  })
+
+  it('vessels have the diameter of the product description and the height of the model', () => {
+    for (const [id, diameter] of [
+      ['reflex-n-35-7208501', 376],
+      ['reflex-refix-dd-25-7380400', 280],
+    ] as const) {
+      const { shape, model } = reflex.find((p) => p.type.id === id)!.type
+      if (shape.kind !== 'cylinder' || !model) throw new Error(id)
+      expect(shape.diameter).toBe(diameter)
+      expect(shape.height).toBe(modelDimensions(model.bounds, model.rotation).height)
+    }
   })
 })
