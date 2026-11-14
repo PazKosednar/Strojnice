@@ -10,7 +10,8 @@ import {
   rotationTrig,
 } from '../equipmentGeometry'
 import { planBoxCorners } from '../planBox'
-import type { Equipment, Point, Point3, Port, Scene, Wall } from '../scene'
+import type { ChosenPair } from '../connect/proposeConnections'
+import type { Equipment, PipeEnd, Point, Point3, Port, Scene, Wall } from '../scene'
 import { equipmentBody, wallBodies } from '../sceneWarnings'
 import { wallDirection, wallLength } from '../wallGeometry'
 import { PLAN_COSTS, type PlanCosts } from './planCosts'
@@ -171,9 +172,35 @@ function wallElevation(e: Equipment, wall: Wall, costs: PlanCosts): number {
   return Math.max(0, Math.round(Math.min(wanted, highest)))
 }
 
+/**
+ * Heights to try: floor items stand on the floor; wall items with a mounting height hang
+ * there; other wall items at the planning height and, when there is no room, higher or lower
+ * by `wallHeightSteps` (`shift` = how far from the planning height).
+ */
+function wallElevations(
+  e: Equipment,
+  wall: Wall,
+  costs: PlanCosts,
+): { elevation: number; shift: number }[] {
+  if (e.type.mounting !== 'wall') return [{ elevation: 0, shift: 0 }]
+  const base = wallElevation(e, wall, costs)
+  if (e.type.mountingHeight !== undefined) return [{ elevation: base, shift: 0 }]
+  const highest = wall.height - (e.type.clearances?.top ?? 0) - equipmentHeight(e.type)
+  const out = [{ elevation: base, shift: 0 }]
+  for (const step of costs.wallHeightSteps) {
+    const elevation = base + step
+    if (elevation >= costs.wallMountMinElevation && elevation <= highest) {
+      out.push({ elevation, shift: Math.abs(step) })
+    }
+  }
+  return out
+}
+
+type Candidate = Pose & { turn: number; shift: number }
+
 /** Poses against every wall face inside the room: back to the wall, or turned. */
-function candidatePoses(scene: Scene, e: Equipment, costs: PlanCosts): (Pose & { turn: number })[] {
-  const poses: (Pose & { turn: number })[] = []
+function candidatePoses(scene: Scene, e: Equipment, costs: PlanCosts): Candidate[] {
+  const poses: Candidate[] = []
   const step = Math.max(costs.layoutStep, 1)
   for (const wall of scene.walls) {
     const length = wallLength(wall)
@@ -189,7 +216,7 @@ function candidatePoses(scene: Scene, e: Equipment, costs: PlanCosts): (Pose & {
       // Back (local +y) into the wall: (-sin θ, cos θ) = -n.
       const back = normalizeRotation((Math.atan2(n.x, -n.y) * 180) / Math.PI)
       const turns = e.type.mounting === 'wall' ? [0] : [0, 90, 270, 180]
-      const elevation = e.type.mounting === 'wall' ? wallElevation(e, wall, costs) : 0
+      const elevations = wallElevations(e, wall, costs)
       for (const turn of turns) {
         const rotation = normalizeRotation(back + turn)
         // The side facing the wall keeps its clearance from it.
@@ -197,15 +224,18 @@ function candidatePoses(scene: Scene, e: Equipment, costs: PlanCosts): (Pose & {
         const facing = c ? { 0: c.back, 90: c.right, 270: c.left, 180: c.front }[turn]! : 0
         const offset = wall.thickness / 2 + support(e, rotation, n) + facing
         for (let along = 0; along <= length; along += step) {
-          poses.push({
-            position: {
-              x: Math.round(wall.start.x + d.x * along + n.x * offset) + 0,
-              y: Math.round(wall.start.y + d.y * along + n.y * offset) + 0,
-            },
-            rotation,
-            elevation,
-            turn,
-          })
+          for (const { elevation, shift } of elevations) {
+            poses.push({
+              position: {
+                x: Math.round(wall.start.x + d.x * along + n.x * offset) + 0,
+                y: Math.round(wall.start.y + d.y * along + n.y * offset) + 0,
+              },
+              rotation,
+              elevation,
+              turn,
+              shift,
+            })
+          }
         }
       }
     }
@@ -267,9 +297,39 @@ function fits(scene: Scene, world: World, e: Equipment, costs: PlanCosts): boole
 }
 
 /** Estimated pipe length from the ports of `e` to fitting ports of equipment already standing. */
-function connectionCost(scene: Scene, world: World, e: Equipment, costs: PlanCosts): number {
+/** Partner end (`equipmentId:portId`) of every port in the known pairs. */
+type PairMap = Map<string, string>
+
+function pairMap(pairs: readonly ChosenPair[]): PairMap {
+  const map: PairMap = new Map()
+  const key = (end: PipeEnd) => (end.kind === 'port' ? `${end.equipmentId}:${end.portId}` : null)
+  for (const { from, to } of pairs) {
+    const a = key(from)
+    const b = key(to)
+    if (a && b) {
+      map.set(a, b)
+      map.set(b, a)
+    }
+  }
+  return map
+}
+
+function connectionCost(
+  scene: Scene,
+  world: World,
+  e: Equipment,
+  costs: PlanCosts,
+  pairs: PairMap | null,
+): number {
   let total = 0
   for (const stub of stubsOf(e, scene.settings.portStraight)) {
+    if (pairs) {
+      // Known pairs: exactly the partner counts (when it stands already).
+      const partner = pairs.get(`${e.id}:${stub.port.id}`)
+      const s = partner && world.stubs.find((x) => `${x.owner}:${x.port.id}` === partner)
+      if (s) total += manhattan(s.point, stub.point)
+      continue
+    }
     // Network ports go to a wall, which is always near: they do not pull items together.
     if (stub.port.network) continue
     const fitting = world.stubs.filter(
@@ -358,7 +418,20 @@ function arrangeOrder(scene: Scene): Equipment[] {
  * from the doors (the entrance stays free) and nearer a corner. Equipment outside the room (e.g. an outdoor unit) and equipment with manual
  * pipes stays where it is. Deterministic.
  */
-export function layoutEquipment(scene: Scene, costs: PlanCosts = PLAN_COSTS): LayoutResult {
+export interface LayoutOptions {
+  /**
+   * Pipes that will be made (e.g. chosen by the user): the layout then pulls exactly these
+   * ports together instead of any fitting ports of the same system.
+   */
+  pairs?: readonly ChosenPair[]
+}
+
+export function layoutEquipment(
+  scene: Scene,
+  costs: PlanCosts = PLAN_COSTS,
+  options: LayoutOptions = {},
+): LayoutResult {
+  const pairs = options.pairs ? pairMap(options.pairs) : null
   const order = arrangeOrder(scene)
   const moving = new Set(order.map((e) => e.id))
   const fixed = scene.equipment.filter((e) => !moving.has(e.id))
@@ -386,8 +459,9 @@ export function layoutEquipment(scene: Scene, costs: PlanCosts = PLAN_COSTS): La
     for (const pose of candidatePoses(scene, item, costs)) {
       const candidate: Equipment = { ...item, ...pose }
       const cost =
-        connectionCost(scene, world, candidate, costs) +
+        connectionCost(scene, world, candidate, costs, pairs) +
         (pose.turn === 0 ? 0 : costs.turnPenalty) +
+        costs.heightShiftWeight * pose.shift +
         (item.type.outdoor
           ? 0
           : costs.cornerWeight * cornerDistance(scene, pose.position) -

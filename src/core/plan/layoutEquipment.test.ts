@@ -112,6 +112,27 @@ describe('layoutEquipment', () => {
     expect(out.equipment[0]!.elevation).toBe(150)
   })
 
+  it('pulls together exactly the given pairs', () => {
+    // Two identical sinks; the pair says the tank feeds the second one.
+    const sink = (id: string): EquipmentType => ({
+      ...box(id, 400, 200),
+      ports: [port('in', 'supply', { flow: 'in', position: { x: 0, y: -100, z: 300 } })],
+    })
+    let scene = place(roomScene(), 't', tank)
+    scene = place(scene, 'a', sink('a'))
+    scene = place(scene, 'b', sink('b'))
+    const pairs = [
+      {
+        from: { kind: 'port' as const, equipmentId: 't', portId: 'in' },
+        to: { kind: 'port' as const, equipmentId: 'b', portId: 'in' },
+      },
+    ]
+    const { scene: out } = layoutEquipment(scene, undefined, { pairs })
+    const pos = (id: string) => out.equipment.find((e) => e.id === id)!.position
+    const d = (id: string) => Math.abs(pos(id).x - pos('t').x) + Math.abs(pos(id).y - pos('t').y)
+    expect(d('b')).toBeLessThan(d('a'))
+  })
+
   it('puts connected items near each other', () => {
     let scene = place(roomScene(), 't', tank)
     scene = place(scene, 'b', boiler)

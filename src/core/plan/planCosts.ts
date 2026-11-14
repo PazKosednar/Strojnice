@@ -18,6 +18,10 @@ export const PLAN_COSTS = {
   layoutStep: 50,
   /** Height of the middle of wall-mounted equipment placed automatically. */
   wallMountCenter: 1300,
+  /** Other heights tried for wall items (relative to the planning height) when space is short. */
+  wallHeightSteps: [400, -400, 800, -800] as readonly number[],
+  /** Cost per mm a wall item hangs away from the planning height. */
+  heightShiftWeight: 0.5,
   /** Free space kept between neighbouring items (pipes and hands). */
   itemGap: 100,
   /** Lowest bottom edge of wall-mounted equipment placed automatically. */
