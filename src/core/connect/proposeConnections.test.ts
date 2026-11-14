@@ -94,6 +94,37 @@ describe('proposeConnections', () => {
     expect(proposals).toHaveLength(5)
   })
 
+  it('matches a keyed end without a keyed partner like an end without a key', () => {
+    // An IDU with keys on B/E next to a cylinder without keys (another make).
+    const keyedIdu = box('idu-k', 'IDU', [
+      p('B', 'supply', 22, { connectionKey: 'coil-flow', flow: 'out' }),
+      p('E', 'return', 22, { connectionKey: 'coil-return', flow: 'in' }),
+    ])
+    let scene = unwrap(
+      addEquipment(roomScene(), { id: 'i', type: keyedIdu, position: { x: 800, y: 900 } }),
+    )
+    scene = unwrap(addEquipment(scene, { id: 'c', type: cylinder, position: { x: 2000, y: 900 } }))
+    const pairs = proposeConnections(scene).map((x) => [x.reason, x.from, x.to])
+    expect(pairs).toContainEqual(['onlyCandidate', port('c', 'in'), port('i', 'B')])
+    expect(pairs).toContainEqual(['onlyCandidate', port('c', 'out'), port('i', 'E')])
+
+    // With a keyed cylinder the keys decide.
+    const keyedCylinder = box('cyl-k', 'CYL', [
+      p('H_VWE', 'supply', 42, { connectionKey: 'coil-flow', flow: 'in' }),
+      p('H_RWE', 'return', 42, { connectionKey: 'coil-return', flow: 'out' }),
+    ])
+    scene = unwrap(
+      addEquipment(roomScene(), { id: 'i', type: keyedIdu, position: { x: 800, y: 900 } }),
+    )
+    scene = unwrap(
+      addEquipment(scene, { id: 'k', type: keyedCylinder, position: { x: 2000, y: 900 } }),
+    )
+    const keyed = proposeConnections(scene).map((x) => [x.reason, x.from, x.to])
+    expect(keyed).toHaveLength(2)
+    expect(keyed).toContainEqual(['key', port('i', 'B'), port('k', 'H_VWE')])
+    expect(keyed).toContainEqual(['key', port('k', 'H_RWE'), port('i', 'E')])
+  })
+
   it('offers ends of another outer diameter to choose from, never as the only candidate', () => {
     // A 3/4" fitting (22) next to a cylinder nozzle of 34: same system, other diameter.
     const valve = box('valve', 'MIX', [p('hot', 'dhw', 22)])
@@ -180,7 +211,13 @@ describe('proposeConnections alternatives', () => {
     const ev = proposals.find((x) => x.id === 'port:ev:A')
     expect(ev).toMatchObject({ reason: 'onlyCandidate', to: port('idu', 'E') })
     // Proposed partner first, then the others by tag.
-    expect(ev!.candidates).toEqual([port('idu', 'E'), port('tank', 'H_RWE'), port('idu', 'F')])
+    // IDU D has a key but no outdoor unit in the scene, so it is a choice like the others.
+    expect(ev!.candidates).toEqual([
+      port('idu', 'E'),
+      port('tank', 'H_RWE'),
+      port('idu', 'D'),
+      port('idu', 'F'),
+    ])
     const tankProposal = proposals.find((x) => x.id === 'port:tank:H_RWE')
     expect(tankProposal).toMatchObject({ reason: 'ambiguous', to: null })
     expect(tankProposal!.candidates).toContainEqual(port('idu', 'E'))

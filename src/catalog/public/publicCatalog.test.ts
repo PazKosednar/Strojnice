@@ -116,7 +116,7 @@ describe('groupByManufacturer', () => {
 })
 
 describe('Vitocal 250-A connection keys', () => {
-  it('pair ODU A -> IDU C (flow) and IDU D -> ODU B (return), nothing else', () => {
+  it('pair ODU <-> IDU (primary) and IDU B/E <-> the DHW cylinders, nothing else', () => {
     const keys = PUBLIC_PRODUCTS.flatMap(({ type }) =>
       type.ports
         .filter((p) => p.connectionKey)
@@ -128,6 +128,14 @@ describe('Vitocal 250-A connection keys', () => {
         'viessmann-vitocal-250-a-idu-a:D:vitocal-250-a-primary-return:out',
         'viessmann-vitocal-250-a-odu-250-a:A:vitocal-250-a-primary-flow:out',
         'viessmann-vitocal-250-a-odu-250-a:B:vitocal-250-a-primary-return:in',
+        'viessmann-vitocal-250-a-idu-a:B:vitocal-250-a-dhw-coil-flow:out',
+        'viessmann-vitocal-250-a-idu-a:E:vitocal-250-a-dhw-coil-return:in',
+        'viessmann-vitocell-100-v-cvwb-300:H_VWE:vitocal-250-a-dhw-coil-flow:in',
+        'viessmann-vitocell-100-v-cvwb-300:H_RWE:vitocal-250-a-dhw-coil-return:out',
+        'viessmann-vitocell-100-w-cvwa-390:H_VWE:vitocal-250-a-dhw-coil-flow:in',
+        'viessmann-vitocell-100-w-cvwa-390:H_RWE:vitocal-250-a-dhw-coil-return:out',
+        'viessmann-vitocell-100-w-cvwa-500:H_VWE:vitocal-250-a-dhw-coil-flow:in',
+        'viessmann-vitocell-100-w-cvwa-500:H_RWE:vitocal-250-a-dhw-coil-return:out',
       ].sort(),
     )
   })
@@ -164,10 +172,16 @@ describe('Viessmann Vitocell cylinders', () => {
     })
   })
 
-  it('have no connection keys yet (to be confirmed)', () => {
-    const vitocell = PUBLIC_PRODUCTS.filter((p) => p.type.id.includes('vitocell'))
-    expect(vitocell).toHaveLength(5)
-    expect(vitocell.flatMap((p) => p.type.ports).some((p) => p.connectionKey)).toBe(false)
+  it('have keys only on the DHW cylinders with a single coil flow and return', () => {
+    const keyed = PUBLIC_PRODUCTS.filter(
+      (p) => p.type.id.includes('vitocell') && p.type.ports.some((port) => port.connectionKey),
+    ).map((p) => p.type.id)
+    // SVWA 200 has two heights per nozzle (the user chooses), SVPA 46 is a buffer tank.
+    expect(keyed.sort()).toEqual([
+      'viessmann-vitocell-100-v-cvwb-300',
+      'viessmann-vitocell-100-w-cvwa-390',
+      'viessmann-vitocell-100-w-cvwa-500',
+    ])
   })
 })
 

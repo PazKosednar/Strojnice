@@ -82,6 +82,8 @@ export function proposeConnections(scene: Scene): ConnectionProposal[] {
   const proposals: ConnectionProposal[] = []
 
   const keyed = ends.filter((e) => e.connectionKey !== undefined)
+  /** Keyed ends that have a keyed partner; the others are matched like ends without a key. */
+  const keyMatched = new Set<string>()
   for (const out of keyed.filter((e) => e.flow === 'out')) {
     const partners = keyed.filter(
       (e) =>
@@ -91,6 +93,8 @@ export function proposeConnections(scene: Scene): ConnectionProposal[] {
         e.systemId === out.systemId,
     )
     if (partners.length === 0) continue
+    keyMatched.add(out.key)
+    for (const p of partners) keyMatched.add(p.key)
     const ins = keyed.filter((e) => e.flow === 'in' && e.connectionKey === out.connectionKey)
     const outs = keyed.filter((e) => e.flow === 'out' && e.connectionKey === out.connectionKey)
     const unique = partners.length === 1 && ins.length === 1 && outs.length === 1
@@ -104,7 +108,7 @@ export function proposeConnections(scene: Scene): ConnectionProposal[] {
     })
   }
 
-  const plain = ends.filter((e) => e.connectionKey === undefined)
+  const plain = ends.filter((e) => !keyMatched.has(e.key))
   const sameSystem = (e: FreeEnd, o: FreeEnd) =>
     o.owner !== e.owner && o.systemId === e.systemId && o.key !== e.key
   const sameDiameter = (e: FreeEnd) =>

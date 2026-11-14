@@ -22,6 +22,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       // Ports: Viessmann technical data sheet 6246346 DE (9/2025), dimensioned drawing p. 22
       // (IDU-A); depth positions from CAD model Z026392. Valid for connection without the
       // mounting aid (Montagehilfe).
+      // B/E carry connection keys to H_VWE/H_RWE of the DHW cylinders (as named on the sheet).
       ports: [
         {
           id: 'A',
@@ -40,6 +41,8 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '-z',
           size: 'Cu 22 x 1,0',
           outerDiameter: 22,
+          connectionKey: 'vitocal-250-a-dhw-coil-flow',
+          flow: 'out',
         },
         {
           id: 'C',
@@ -71,6 +74,8 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '-z',
           size: 'Cu 22 x 1,0',
           outerDiameter: 22,
+          connectionKey: 'vitocal-250-a-dhw-coil-return',
+          flow: 'in',
         },
         {
           id: 'F',
@@ -142,6 +147,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       shape: { kind: 'cylinder', diameter: 682, height: 1688 },
       mounting: 'floor',
       // Ports from files/3dmodels/Vitocell-100-V-CVWB-300L.ports.json (positions and directions as given).
+      // Nozzles on the back (+y): checked against the model geometry (stubs at model z < 0).
       // Systems are a proposal: pomen oznak nepotrjen (meaning of the labels not confirmed).
       ports: [
         {
@@ -170,6 +176,8 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN32 (Ø42.4)',
           outerDiameter: 42,
+          connectionKey: 'vitocal-250-a-dhw-coil-flow',
+          flow: 'in',
         },
         {
           id: 'H_RWE',
@@ -179,6 +187,8 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN32 (Ø42.4)',
           outerDiameter: 42,
+          connectionKey: 'vitocal-250-a-dhw-coil-return',
+          flow: 'out',
         },
         {
           id: 'H_EK',
@@ -210,6 +220,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       shape: { kind: 'cylinder', diameter: 588, height: 1333 },
       mounting: 'floor',
       // Ports from files/3dmodels/Vitocell-100-E-SVWA-200L.ports.json (positions and directions as given).
+      // Nozzles on the back (+y): checked against the model geometry (stubs at model z < 0).
       // Systems are a proposal: pomen oznak nepotrjen (meaning of the labels not confirmed).
       ports: [
         {
@@ -310,6 +321,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       shape: { kind: 'cylinder', diameter: 862, height: 1624 },
       mounting: 'floor',
       // Ports from files/3dmodels/Vitocell-100-W-CVWA-390L.ports.json (positions and directions as given).
+      // Nozzles on the back (+y): checked against the model geometry (stubs at model z < 0).
       // Systems are a proposal: pomen oznak nepotrjen (meaning of the labels not confirmed).
       ports: [
         {
@@ -338,6 +350,8 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN32 (Ø42.4)',
           outerDiameter: 42,
+          connectionKey: 'vitocal-250-a-dhw-coil-flow',
+          flow: 'in',
         },
         {
           id: 'H_RWE',
@@ -347,6 +361,8 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN32 (Ø42.4)',
           outerDiameter: 42,
+          connectionKey: 'vitocal-250-a-dhw-coil-return',
+          flow: 'out',
         },
         {
           id: 'H_EK',
@@ -378,6 +394,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       shape: { kind: 'cylinder', diameter: 862, height: 1948 },
       mounting: 'floor',
       // Ports from files/3dmodels/Vitocell-100-W-CVWA-500L.ports.json (positions and directions as given).
+      // Nozzles on the back (+y): checked against the model geometry (stubs at model z < 0).
       // Systems are a proposal: pomen oznak nepotrjen (meaning of the labels not confirmed).
       ports: [
         {
@@ -406,6 +423,8 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN32 (Ø42.4)',
           outerDiameter: 42,
+          connectionKey: 'vitocal-250-a-dhw-coil-flow',
+          flow: 'in',
         },
         {
           id: 'H_RWE',
@@ -415,6 +434,8 @@ export const VIESSMANN: readonly PublicProduct[] = [
           direction: '+y',
           size: 'DN32 (Ø42.4)',
           outerDiameter: 42,
+          connectionKey: 'vitocal-250-a-dhw-coil-return',
+          flow: 'out',
         },
         {
           id: 'H_EK',
