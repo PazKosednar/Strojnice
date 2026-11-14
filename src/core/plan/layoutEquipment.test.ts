@@ -165,6 +165,27 @@ describe('layoutEquipment', () => {
     expect(gaps).toContain(200 + 300)
   })
 
+  it('prefers the wall away from the door', () => {
+    let scene = unwrap(
+      addOpening(roomScene(), {
+        id: 'd',
+        wallId: 'w1',
+        type: 'door',
+        offset: 1100,
+        width: 900,
+        height: 2100,
+        sillHeight: 0,
+      }),
+    )
+    scene = place(scene, 't', tank)
+    scene = place(scene, 'b', boiler)
+    scene = place(scene, 'x', box('x', 600, 400))
+    const { scene: out, notPlaced } = layoutEquipment(scene)
+    expect(notPlaced).toEqual([])
+    // Door in the bottom wall (y = 0): everything ends up in the upper half of the room.
+    for (const e of out.equipment) expect([e.id, e.position.y > 900]).toEqual([e.id, true])
+  })
+
   it('leaves equipment with manual pipes where it is', () => {
     let scene = place(roomScene(), 't', tank, 1600, 900)
     scene = place(scene, 'b', boiler, 1000, 900)

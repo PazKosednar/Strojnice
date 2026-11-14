@@ -28,6 +28,8 @@ export const PLAN_COSTS = {
   turnPenalty: 400,
   /** Cost per mm from the nearest room corner (keeps the free floor in one piece). */
   cornerWeight: 0.2,
+  /** Bonus per mm of distance from the nearest door (the entrance stays free). */
+  doorWeight: 3,
 }
 
 export type PlanCosts = typeof PLAN_COSTS

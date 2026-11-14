@@ -191,7 +191,8 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   ohrani svoj odmik; stenske s hrbtom na steno in sredino na
   `wallMountCenter`, talne tudi obrnjene, da priključki gledajo v prostor. Dovoljeno samo
   brez trkov, z odmiki, razmikom `itemGap`, prostimi vrati in okni in prostim ravnim
-  odsekom vsakega priključka; izbere se najkrajša ocenjena povezava do že postavljenih.
+  odsekom vsakega priključka; izbere se najkrajša ocenjena povezava do že postavljenih,
+  nato mesto dlje od stene z vrati (`doorWeight`: vhod ostane prost).
 - **»Samodejno načrtuj«** (`core/plan/planRoom.ts`, `editor/autoConnectRuntime.ts`):
   razporeditev, pari, izhodi in nove cevi, nato skupno speljevanje v workerju. Predogled
   (2D/3D prikažeta načrtovano sceno, `stores/shownScene.ts`) se sprejme v enem koraku

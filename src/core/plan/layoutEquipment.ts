@@ -292,6 +292,23 @@ function connectionCost(scene: Scene, world: World, e: Equipment, costs: PlanCos
   return total
 }
 
+/**
+ * Distance from the nearest wall with a door, measured square to that wall (so the wall
+ * opposite the door scores highest, not the side walls); 0 without doors.
+ */
+function doorDistance(scene: Scene, p: Point): number {
+  let best = Infinity
+  for (const o of scene.openings) {
+    if (o.type !== 'door') continue
+    const wall = scene.walls.find((w) => w.id === o.wallId)
+    if (!wall) continue
+    const d = wallDirection(wall)
+    const across = Math.abs((p.x - wall.start.x) * d.y - (p.y - wall.start.y) * d.x)
+    best = Math.min(best, across)
+  }
+  return best === Infinity ? 0 : best
+}
+
 function cornerDistance(scene: Scene, p: Point): number {
   let best = Infinity
   for (const w of scene.walls) {
@@ -335,8 +352,8 @@ function arrangeOrder(scene: Scene): Equipment[] {
  * equipment, obstacles or forbidden zones, keeps its own and the others' clearances, keeps
  * doors and windows free and every port has its straight run free inside the room. Of the
  * allowed places the one with the shortest estimated pipes to the items already standing
- * wins (connection keys first; a reducer counts as `diameterMismatch`), then the one nearer
- * a corner. Equipment outside the room (e.g. an outdoor unit) and equipment with manual
+ * wins (connection keys first; a reducer counts as `diameterMismatch`), then the one farther
+ * from the doors (the entrance stays free) and nearer a corner. Equipment outside the room (e.g. an outdoor unit) and equipment with manual
  * pipes stays where it is. Deterministic.
  */
 export function layoutEquipment(scene: Scene, costs: PlanCosts = PLAN_COSTS): LayoutResult {
@@ -369,7 +386,10 @@ export function layoutEquipment(scene: Scene, costs: PlanCosts = PLAN_COSTS): La
       const cost =
         connectionCost(scene, world, candidate, costs) +
         (pose.turn === 0 ? 0 : costs.turnPenalty) +
-        (item.type.outdoor ? 0 : costs.cornerWeight * cornerDistance(scene, pose.position))
+        (item.type.outdoor
+          ? 0
+          : costs.cornerWeight * cornerDistance(scene, pose.position) -
+            costs.doorWeight * doorDistance(scene, pose.position))
       if (best && cost >= best.cost) continue
       if (!fits(scene, world, candidate, costs)) continue
       best = {
