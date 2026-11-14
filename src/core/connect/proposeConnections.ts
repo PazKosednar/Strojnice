@@ -71,7 +71,8 @@ function freeEnds(scene: Scene): FreeEnd[] {
  * - 'key': same connection key, opposite flow, different equipment, same system (out -> in),
  * - 'onlyCandidate': without a key, the two ends are each other's only free end of the same
  *   system and outer diameter on another item,
- * - 'ambiguous': an end without a key that has several such candidates; the user chooses.
+ * - 'ambiguous': any other end without a key that has free ends of the same system on another
+ *   item (not paired above; the same outer diameter first, then the others); the user chooses.
  * Ends with a key pair only by their key. Nothing is connected here.
  */
 export function proposeConnections(scene: Scene): ConnectionProposal[] {
@@ -102,33 +103,41 @@ export function proposeConnections(scene: Scene): ConnectionProposal[] {
   }
 
   const plain = ends.filter((e) => e.connectionKey === undefined)
-  const candidatesOf = (e: FreeEnd) =>
-    plain.filter(
-      (o) =>
-        o.owner !== e.owner &&
-        o.systemId === e.systemId &&
-        o.diameter === e.diameter &&
-        o.key !== e.key,
-    )
+  const sameSystem = (e: FreeEnd, o: FreeEnd) =>
+    o.owner !== e.owner && o.systemId === e.systemId && o.key !== e.key
+  const sameDiameter = (e: FreeEnd) =>
+    plain.filter((o) => sameSystem(e, o) && o.diameter === e.diameter)
+
+  // 1. Each other's only candidate of the same system and outer diameter.
+  const paired = new Set<string>()
+  for (const e of plain) {
+    if (paired.has(e.key)) continue
+    const candidates = sameDiameter(e)
+    const only = candidates.length === 1 ? candidates[0]! : null
+    if (!only || paired.has(only.key) || sameDiameter(only).length !== 1) continue
+    paired.add(e.key)
+    paired.add(only.key)
+    proposals.push({
+      id: e.key,
+      from: e.end,
+      to: only.end,
+      reason: 'onlyCandidate',
+      candidates: [only.end],
+      systemId: e.systemId,
+    })
+  }
+
+  // 2. The rest: the user chooses among the free ends of the same system that are not
+  //    paired above, the same outer diameter first (a different one needs a reducer and
+  //    shows up as a warning on the pipe).
   const listed = new Set<string>()
   for (const e of plain) {
-    if (listed.has(e.key)) continue
-    const candidates = candidatesOf(e)
-    if (candidates.length === 0) continue
-    const only = candidates.length === 1 ? candidates[0]! : null
-    if (only && candidatesOf(only).length === 1) {
-      listed.add(e.key)
-      listed.add(only.key)
-      proposals.push({
-        id: e.key,
-        from: e.end,
-        to: only.end,
-        reason: 'onlyCandidate',
-        candidates: [only.end],
-        systemId: e.systemId,
-      })
-      continue
-    }
+    if (paired.has(e.key) || listed.has(e.key)) continue
+    const candidates = plain
+      .filter((o) => sameSystem(e, o) && !paired.has(o.key))
+      .sort((a, b) => Number(a.diameter !== e.diameter) - Number(b.diameter !== e.diameter))
+    // An end already offered to an earlier proposal gets its own only for other partners.
+    if (candidates.every((c) => listed.has(c.key))) continue
     listed.add(e.key)
     proposals.push({
       id: e.key,

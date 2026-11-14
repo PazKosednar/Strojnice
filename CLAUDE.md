@@ -147,7 +147,9 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
 - **Ključ povezave** (`Port.connectionKey` + `flow: 'out' | 'in'`, scena v6) je točen
   identifikator. `proposeConnections` predlaga pare: ključ (ven → noter, različni napravi,
   isti sistem), edini kandidat (brez ključa: drug drugemu edini prosti priključek istega
-  sistema in premera) ali nejasno (izbere uporabnik). Nič se ne poveže brez potrditve.
+  sistema in premera) ali nejasno (izbere uporabnik med prostimi priključki istega sistema,
+  ki niso že v paru; najprej isti premer, nato drugi, ker različen premer pomeni reducirni
+  kos in je opozorilo). Nič se ne poveže brez potrditve.
 - **Skupno speljevanje** `core/routing/routeAll.ts`: vrstni red (največji krog, pari, sistem,
   oznaka; determinističen), druga cev kroga (iste dve napravi) ima nagrado ob prvi na
   razmiku `r1 + r2 + pipeSpacing` (mreža dobi ravnine točno na tem razmiku), rip-up and

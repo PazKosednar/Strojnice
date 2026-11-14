@@ -94,6 +94,38 @@ describe('proposeConnections', () => {
     expect(proposals).toHaveLength(5)
   })
 
+  it('offers ends of another outer diameter to choose from, never as the only candidate', () => {
+    // A 3/4" fitting (22) next to a cylinder nozzle of 34: same system, other diameter.
+    const valve = box('valve', 'MIX', [p('hot', 'dhw', 22)])
+    const tank = box('tank', 'CYL', [p('H_AB', 'dhw', 34)])
+    let scene = unwrap(
+      addEquipment(roomScene(), { id: 'v', type: valve, position: { x: 800, y: 900 } }),
+    )
+    scene = unwrap(addEquipment(scene, { id: 'c', type: tank, position: { x: 2000, y: 900 } }))
+    const proposals = proposeConnections(scene)
+    expect(proposals).toHaveLength(1)
+    expect(proposals[0]).toMatchObject({ reason: 'ambiguous', to: null })
+    expect(proposals[0]!.candidates).toHaveLength(1)
+  })
+
+  it('lists the same diameter first and leaves out ends already paired', () => {
+    const scene = unwrap(
+      addTerminal(plantRoom(), {
+        id: 't3',
+        wallId: 'w1',
+        offset: 1000,
+        height: 300,
+        systemId: 'supply',
+        outerDiameter: 28,
+      }),
+    )
+    const a = proposeConnections(scene).find((x) => x.id === 'port:idu:A')
+    // IDU B and the cylinder coil (22) are paired with each other, so only t3 is offered.
+    expect(a).toMatchObject({ reason: 'onlyCandidate', to: terminal('t3') })
+    const f = proposeConnections(scene).find((x) => x.id === 'port:idu:F')
+    expect(f).toBeUndefined()
+  })
+
   it('is ambiguous when there are several candidates', () => {
     const scene = unwrap(
       addTerminal(plantRoom(), {
