@@ -4,6 +4,7 @@ import { Quaternion, Vector3 } from 'three'
 import type { Equipment3d, Port3d } from '../core/equipmentTo3d'
 import { ModelMesh } from './ModelMesh'
 import { TagLabel } from './TagLabel'
+import { illustrationTextures } from './textures'
 
 const COLORS = {
   body: '#f2f3f1',
@@ -13,8 +14,12 @@ const COLORS = {
 }
 
 const UP = new Vector3(0, 1, 0)
+const BRASS = '#c9a54e'
 
-/** Short stub in the system colour, pointing where the pipe leaves the equipment. */
+/**
+ * Connection nipple pointing where the pipe leaves the equipment: brass, with a band in the
+ * system colour so the medium stays recognisable.
+ */
 function PortStub({ port }: { port: Port3d }) {
   const [dx, dy, dz] = port.direction
   // A cylinder's axis is +y; turn it to the port direction.
@@ -23,10 +28,16 @@ function PortStub({ port }: { port: Port3d }) {
     [dx, dy, dz],
   )
   return (
-    <mesh position={port.center} quaternion={quaternion}>
-      <cylinderGeometry args={[port.radius, port.radius, port.length, 16]} />
-      <meshStandardMaterial color={port.color} roughness={0.6} />
-    </mesh>
+    <group position={port.center} quaternion={quaternion}>
+      <mesh>
+        <cylinderGeometry args={[port.radius, port.radius, port.length, 16]} />
+        <meshStandardMaterial color={BRASS} metalness={0.85} roughness={0.35} />
+      </mesh>
+      <mesh>
+        <cylinderGeometry args={[port.radius * 1.12, port.radius * 1.12, port.length * 0.35, 16]} />
+        <meshStandardMaterial color={port.color} roughness={0.5} />
+      </mesh>
+    </group>
   )
 }
 
@@ -59,7 +70,15 @@ export function Equipment3D({
   const body = (
     <mesh position={item.center} rotation-y={item.rotationY}>
       {geometry}
-      <meshStandardMaterial color={color} roughness={0.45} metalness={0.05} />
+      {/* Powder-coated casing: white, a faint orange peel, a clear lacquer gloss. */}
+      <meshPhysicalMaterial
+        color={color}
+        roughness={0.55}
+        roughnessMap={illustrationTextures().enamelRoughness}
+        metalness={0.05}
+        clearcoat={0.6}
+        clearcoatRoughness={0.25}
+      />
       <Edges color={COLORS.edges} />
     </mesh>
   )

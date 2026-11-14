@@ -1,5 +1,6 @@
 import { stubOf } from './routing/stubs'
 import { resolveEnd } from './pipeEnds'
+import { insulationOf } from './pipeSize'
 import type { Point3, Scene } from './scene'
 import type { Vec3 } from './sceneToBoxes'
 
@@ -11,6 +12,8 @@ export interface PipeSegment3d {
   start: Vec3
   end: Vec3
   radius: number
+  /** Insulation thickness of the system (m); 0 = none. */
+  insulation: number
   color: string
 }
 
@@ -21,6 +24,7 @@ export interface PipeJoint3d {
   systemId: string
   center: Vec3
   radius: number
+  insulation: number
   color: string
 }
 
@@ -40,6 +44,7 @@ export interface PipeElbow3d {
   bendRadius: number
   /** Pipe radius (m). */
   radius: number
+  insulation: number
   color: string
 }
 
@@ -92,7 +97,13 @@ export function pipesTo3d(scene: Scene): Pipes3d {
   for (const pipe of scene.pipes) {
     const route = pipe.route
     const radius = (pipe.outerDiameter / 2) * MM
-    const base = { pipeId: pipe.id, systemId: pipe.systemId, radius, color: color(pipe.systemId) }
+    const base = {
+      pipeId: pipe.id,
+      systemId: pipe.systemId,
+      radius,
+      insulation: insulationOf(scene, pipe.systemId) * MM,
+      color: color(pipe.systemId),
+    }
     // Bend radius at every inner point (mm): limited by half of each neighbouring run.
     const bend = route.map((p, i) => {
       const prev = route[i - 1]
@@ -158,6 +169,7 @@ export function pipesTo3d(scene: Scene): Pipes3d {
       start: toWorld(stub.point),
       end: toWorld({ x: stub.point.x + d.x * out, y: stub.point.y + d.y * out, z: stub.point.z }),
       radius: (terminal.outerDiameter / 2) * MM,
+      insulation: 0,
       color: color(terminal.systemId),
     })
   }

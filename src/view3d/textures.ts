@@ -1,4 +1,11 @@
-import { BoxGeometry, CanvasTexture, RepeatWrapping, SRGBColorSpace, type Texture } from 'three'
+import {
+  BoxGeometry,
+  CanvasTexture,
+  NoColorSpace,
+  RepeatWrapping,
+  SRGBColorSpace,
+  type Texture,
+} from 'three'
 
 /**
  * Drawn (procedural) textures for the illustrated 3D look: brick outer leaf, light block
@@ -12,6 +19,7 @@ function canvasTexture(
   height: number,
   tileMetres: [number, number],
   draw: (ctx: CanvasRenderingContext2D) => void,
+  colour = true,
 ): Texture {
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -19,7 +27,8 @@ function canvasTexture(
   const ctx = canvas.getContext('2d')
   if (ctx) draw(ctx)
   const texture = new CanvasTexture(canvas)
-  texture.colorSpace = SRGBColorSpace
+  // Colour maps are sRGB; data maps (roughness) stay linear.
+  texture.colorSpace = colour ? SRGBColorSpace : NoColorSpace
   texture.wrapS = RepeatWrapping
   texture.wrapT = RepeatWrapping
   texture.repeat.set(1 / tileMetres[0], 1 / tileMetres[1])
@@ -88,11 +97,99 @@ function tiles(): Texture {
   })
 }
 
-let cache: { brick: Texture; block: Texture; tiles: Texture } | null = null
+/** Deterministic 0..1 noise. */
+function noise(seed: number): number {
+  const n = Math.sin(seed * 12.9898 + 78.233) * 43758.5453
+  return n - Math.floor(n)
+}
+
+/**
+ * Drawn copper: fine streaks along the pipe (as drawn tube), a colour map and a roughness
+ * map. `along` is the texture axis that runs along the pipe: 'v' for cylinders (u goes
+ * round), 'u' for the bends (torus: u follows the arc), so the streaks vary across the other.
+ */
+function copper(along: 'u' | 'v', roughness: boolean): Texture {
+  const N = 256
+  const [w, h] = along === 'v' ? [N, 4] : [4, N]
+  return canvasTexture(
+    w,
+    h,
+    [1, 1],
+    (ctx) => {
+      for (let i = 0; i < N; i++) {
+        const k = noise(i * 3.1) * 0.6 + noise(i * 0.37) * 0.4
+        ctx.fillStyle = roughness
+          ? `rgb(${Math.round(60 + 70 * k)}, ${Math.round(60 + 70 * k)}, ${Math.round(60 + 70 * k)})`
+          : shade(i + 1, [200, 124, 78], 0.18 * k + 0.05)
+        if (along === 'v') ctx.fillRect(i, 0, 1, h)
+        else ctx.fillRect(0, i, w, 1)
+      }
+    },
+    !roughness,
+  )
+}
+
+/** Speckled closed-cell foam for insulation sleeves (matte dark grey). */
+function foam(): Texture {
+  const N = 128
+  return canvasTexture(N, N, [1, 1], (ctx) => {
+    ctx.fillStyle = '#4a4e52'
+    ctx.fillRect(0, 0, N, N)
+    for (let i = 0; i < 900; i++) {
+      const g = Math.round(58 + 30 * noise(i * 1.7))
+      ctx.fillStyle = `rgb(${g}, ${g + 2}, ${g + 4})`
+      ctx.fillRect(Math.floor(noise(i) * N), Math.floor(noise(i + 0.5) * N), 1, 1)
+    }
+  })
+}
+
+/** Powder-coated sheet metal: almost white with a faint orange-peel roughness. */
+function enamelRoughness(): Texture {
+  const N = 128
+  return canvasTexture(
+    N,
+    N,
+    [1, 1],
+    (ctx) => {
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
+          const g = Math.round(95 + 40 * noise(x * 31 + y * 17))
+          ctx.fillStyle = `rgb(${g}, ${g}, ${g})`
+          ctx.fillRect(x, y, 1, 1)
+        }
+      }
+    },
+    false,
+  )
+}
+
+interface Textures {
+  brick: Texture
+  block: Texture
+  tiles: Texture
+  copperStraight: Texture
+  copperStraightRoughness: Texture
+  copperBend: Texture
+  copperBendRoughness: Texture
+  foam: Texture
+  enamelRoughness: Texture
+}
+
+let cache: Textures | null = null
 
 /** The shared textures (created once, on first use in the browser). */
-export function illustrationTextures() {
-  cache ??= { brick: brick(), block: block(), tiles: tiles() }
+export function illustrationTextures(): Textures {
+  cache ??= {
+    brick: brick(),
+    block: block(),
+    tiles: tiles(),
+    copperStraight: copper('v', false),
+    copperStraightRoughness: copper('v', true),
+    copperBend: copper('u', false),
+    copperBendRoughness: copper('u', true),
+    foam: foam(),
+    enamelRoughness: enamelRoughness(),
+  }
   return cache
 }
 
