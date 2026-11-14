@@ -236,6 +236,29 @@ export const EQUIPMENT_TEMPLATES: readonly EquipmentTemplate[] = [
     ],
   },
   {
+    // One stream split in two (e.g. the flow to a radiator branching off the main line).
+    // System and diameters are chosen by the user for the line it sits in.
+    key: 'tee-split',
+    label: 'T-kos (razcep)',
+    shapeKind: 'box',
+    tagPrefix: 'T',
+    mounting: 'wall',
+    ports: [
+      supplyIn('in', 'vstop'),
+      supplyOut('out', 'izstop (naprej)'),
+      supplyOut('branch', 'odcep'),
+    ],
+  },
+  {
+    // Two streams joined (e.g. a radiator return into the main return).
+    key: 'tee-join',
+    label: 'T-kos (zbiranje)',
+    shapeKind: 'box',
+    tagPrefix: 'T',
+    mounting: 'wall',
+    ports: [returnIn('in', 'vstop'), returnIn('branch', 'priključek'), returnOut('out', 'izstop')],
+  },
+  {
     key: 'generic',
     label: 'Splošna naprava',
     shapeKind: 'box',

@@ -3,18 +3,11 @@ import type { PublicProduct } from './product'
 export const GENERIC = 'Generično'
 
 /**
- * System for a port without one (the drain of the safety group): no project has it, so the
- * port is drawn grey with a warning and cannot be connected.
- */
-export const UNASSIGNED = 'nedoloceno'
-
-/**
  * Simplified models (files/3dmodels/generic/*.ports.json): dimensions are approximate. Ports
  * (id, name, position, direction) are copied exactly from the port files. Sizes and systems
  * were given by the user from the data sheets named in each source comment (Resideo,
  * Caleffi, Grundfos). Outer diameters are left empty (they depend on the pipe material).
- * The drain of the safety group keeps UNASSIGNED: there is no drain system yet, so it stays
- * unconnectable.
+ * The drain of the safety group belongs to the drain system (to the funnel).
  *
  * Flows follow the port names. Connection keys and network ports are the application's
  * proposal for a usual DHW plant room, so automatic planning knows what goes where:
@@ -198,7 +191,7 @@ export const GENERIC_PRODUCTS: PublicProduct[] = [
         {
           id: 'drain',
           name: 'odtok v lijak (1")',
-          systemId: UNASSIGNED,
+          systemId: 'drain',
           position: { x: 0, y: 16, z: 0 },
           direction: '-z',
           size: '1" M',

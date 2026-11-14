@@ -214,3 +214,22 @@ describe('port outer diameter and 3D model in the form', () => {
     expect(result.ok && result.type.model).toEqual(model)
   })
 })
+
+describe('mounting height in the form', () => {
+  const base = {
+    ...draftFromTemplate(template('generic'), 'id-4'),
+    width: '600',
+    depth: '100',
+    height: '600',
+    mounting: 'wall' as const,
+  }
+
+  it('keeps it for wall equipment, leaves it out when empty and rejects an invalid one', () => {
+    const ok = draftToType({ ...base, mountingHeight: '150' })
+    expect(ok.ok && ok.type.mountingHeight).toBe(150)
+    const none = draftToType({ ...base, mountingHeight: '' })
+    expect(none.ok && 'mountingHeight' in none.type).toBe(false)
+    const bad = draftToType({ ...base, mountingHeight: '-5' })
+    expect(!bad.ok && Object.keys(bad.errors)).toEqual(['mountingHeight'])
+  })
+})

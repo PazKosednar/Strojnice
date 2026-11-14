@@ -158,6 +158,20 @@ export function EquipmentTypeForm({ title, initial, systems, onSave, onCancel }:
               />
               Zunanja naprava (stoji zunaj stavbe)
             </label>
+            {draft.mounting === 'wall' && (
+              <Field label="Višina montaže (spodnji rob od tal, mm)" error={errors.mountingHeight}>
+                {(id) => (
+                  <input
+                    id={id}
+                    inputMode="numeric"
+                    placeholder="po načrtovanju"
+                    aria-invalid={errors.mountingHeight ? true : undefined}
+                    value={draft.mountingHeight}
+                    onChange={(e) => set({ mountingHeight: e.target.value })}
+                  />
+                )}
+              </Field>
+            )}
 
             <h3>Mere (iz dokumentacije proizvajalca)</h3>
             {draft.shapeKind === 'box' ? (

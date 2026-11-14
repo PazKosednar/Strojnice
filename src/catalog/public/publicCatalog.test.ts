@@ -242,7 +242,7 @@ describe('simplified generic models', () => {
     expect(ports('generic-varnostna-skupina-caleffi-5261-3-4')).toEqual([
       ['in', 'cold', '3/4" M'],
       ['out', 'cold', '3/4" F'],
-      ['drain', 'nedoloceno', '1" M'],
+      ['drain', 'drain', '1" M'],
     ])
     expect(ports('generic-mesalni-ventil-caleffi-521-3-4')).toEqual([
       ['hot', 'dhw', '3/4" M'],

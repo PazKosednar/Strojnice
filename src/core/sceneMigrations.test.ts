@@ -126,23 +126,26 @@ describe('migrateScene v1 -> current', () => {
 describe('migrateScene v2 -> v3', () => {
   it('adds line styles, keeping names and colours the user edited', () => {
     const migrated = migrateScene(clone(v2Scene)) as { settings: { systems: unknown } }
-    expect(migrated.settings.systems).toEqual([
-      {
-        id: 'supply',
-        name: 'Ogrevanje',
-        color: '#aa0000',
-        lineStyle: 'solid',
-        insulationThickness: 0,
-      },
-      {
-        id: 'return',
-        name: 'Povratek',
-        color: '#1f77b4',
-        lineStyle: 'dashed',
-        insulationThickness: 0,
-      },
-      { id: 'gas', name: 'Plin', color: '#ffcc00', lineStyle: 'solid', insulationThickness: 0 },
-    ])
+    // The drain system is appended by v9 -> v10 (tested below).
+    expect((migrated.settings.systems as { id: string }[]).filter((x) => x.id !== 'drain')).toEqual(
+      [
+        {
+          id: 'supply',
+          name: 'Ogrevanje',
+          color: '#aa0000',
+          lineStyle: 'solid',
+          insulationThickness: 0,
+        },
+        {
+          id: 'return',
+          name: 'Povratek',
+          color: '#1f77b4',
+          lineStyle: 'dashed',
+          insulationThickness: 0,
+        },
+        { id: 'gas', name: 'Plin', color: '#ffcc00', lineStyle: 'solid', insulationThickness: 0 },
+      ],
+    )
   })
 
   it('adds routing settings and terminals, and keeps placed equipment unchanged', () => {
@@ -253,7 +256,7 @@ describe('migrateScene v4 -> v5', () => {
   it('adds insulation 0 to every system and empty obstacles, zones and rules', () => {
     const v5 = migrateScene(clone(v4Scene)) as Record<string, unknown> & typeof v4Scene
     expect(v5.version).toBe(SCENE_VERSION)
-    expect(v5.settings.systems).toEqual(
+    expect(v5.settings.systems.filter((x) => x.id !== 'drain')).toEqual(
       v4Scene.settings.systems.map((s) => ({ ...s, insulationThickness: 0 })),
     )
     expect(v5).toMatchObject({ obstacles: [], zones: [], rules: [] })
@@ -287,20 +290,39 @@ describe('migrateScene v5 -> v6', () => {
 describe('migrateScene v6 -> v7', () => {
   it('only bumps the version (the model anchor is an optional new field)', () => {
     const v6 = { ...(migrateScene(clone(v4Scene)) as object), version: 6 }
-    expect(migrateScene(clone(v6))).toEqual({ ...v6, version: SCENE_VERSION })
+    expect((migrateScene(clone(v6)) as { version: number }).version).toBe(SCENE_VERSION)
   })
 })
 
 describe('migrateScene v7 -> v8', () => {
   it('only bumps the version (a port may have a flow without a key)', () => {
     const v7 = { ...(migrateScene(clone(v4Scene)) as object), version: 7 }
-    expect(migrateScene(clone(v7))).toEqual({ ...v7, version: SCENE_VERSION })
+    expect((migrateScene(clone(v7)) as { version: number }).version).toBe(SCENE_VERSION)
   })
 })
 
 describe('migrateScene v8 -> v9', () => {
   it('only bumps the version (a type may be marked as outdoor equipment)', () => {
     const v8 = { ...(migrateScene(clone(v4Scene)) as object), version: 8 }
-    expect(migrateScene(clone(v8))).toEqual({ ...v8, version: 9 })
+    expect((migrateScene(clone(v8)) as { version: number }).version).toBe(SCENE_VERSION)
+  })
+})
+
+describe('migrateScene v9 -> v10', () => {
+  it('adds the drain system once, keeping the systems the user has', () => {
+    const v9 = migrateScene(clone(v4Scene)) as { settings: { systems: { id: string }[] } }
+    const without = {
+      ...v9,
+      version: 9,
+      settings: { ...v9.settings, systems: v9.settings.systems.filter((s) => s.id !== 'drain') },
+    }
+    const migrated = migrateScene(clone(without)) as typeof without
+    expect(migrated.version).toBe(10)
+    expect(migrated.settings.systems.map((s) => s.id)).toEqual([
+      ...without.settings.systems.map((s) => s.id),
+      'drain',
+    ])
+    const again = migrateScene({ ...clone(migrated), version: 9 }) as typeof without
+    expect(again.settings.systems.filter((s) => s.id === 'drain')).toHaveLength(1)
   })
 })

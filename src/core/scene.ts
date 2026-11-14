@@ -10,7 +10,7 @@
  */
 
 /** Current scene schema version. Bump when the stored shape changes. */
-export const SCENE_VERSION = 9
+export const SCENE_VERSION = 10
 
 /** Length unit used throughout the scene. */
 export type SceneUnits = 'mm'
@@ -174,6 +174,12 @@ export interface EquipmentType {
    * automatic planning puts it outside the room, against an outer wall face (scene v9).
    */
   outdoor?: boolean
+  /**
+   * Height of the bottom edge above the floor for wall-mounted equipment, taken by automatic
+   * planning (e.g. a radiator just above the floor). Without it the middle goes to the
+   * planning height (scene v10).
+   */
+  mountingHeight?: number
 }
 
 /**
@@ -378,6 +384,15 @@ export interface Scene {
   rules: RoutingRule[]
 }
 
+/** Drain (e.g. the safety valve to the funnel); added to every project in scene v10. */
+export const DRAIN_SYSTEM: SystemDef = {
+  id: 'drain',
+  name: 'Odtok',
+  color: '#8c6d46',
+  lineStyle: 'solid',
+  insulationThickness: 0,
+}
+
 /**
  * Starting values for a new project's settings. Chosen as editable defaults
  * (the user changes them per project); they are not normative values.
@@ -417,6 +432,7 @@ export const INITIAL_SETTINGS: SceneSettings = {
       lineStyle: 'solid',
       insulationThickness: 0,
     },
+    DRAIN_SYSTEM,
   ],
   routingGrid: 50,
   portStraight: 100,

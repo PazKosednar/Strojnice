@@ -65,8 +65,9 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
 - **Oznaka (`tag`)** je točen identifikator: enolična v projektu, primerja se znak za znak,
   nikoli se ne preštevilči. Nova oznaka je `predpona-NN` s številko za najvišjo že
   uporabljeno (sproščene številke se ne uporabijo znova, dokler obstaja višja).
-- **Sistemi** so v `scene.settings.systems`. Začetni štirje imajo stalne id-je (`supply`,
-  `return`, `dhw`, `cold`), enake v vseh projektih, ker je katalog skupen vsem projektom.
+- **Sistemi** so v `scene.settings.systems`. Začetni imajo stalne id-je (`supply`,
+  `return`, `dhw`, `cold`, od scene v10 še `drain` = odtok, ki ga migracija doda vsem
+  projektom), enake v vseh projektih, ker je katalog skupen vsem projektom.
   Priključek z neznanim sistemom se nariše sivo in sproži opozorilo.
 - **Snap na steno:** hrbet naprave se prisloni na lice stene (os ± debelina/2) na strani
   kazalca, rotacija se poravna s steno. Pri poševni steni se rotacija zaokroži na cele
@@ -77,10 +78,14 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
 - **Predloge tipov** (`catalog/templates.ts`) določajo obliko, predpono, montažo, zunanjo
   postavitev in vloge priključkov (ime, sistem, tok, ključ, omrežje). Mer, položajev in
   premerov priključkov ter odmikov ne vsebujejo; vnese jih uporabnik.
+- **Višina montaže** (`EquipmentType.mountingHeight`, scena v10, neobvezno): spodnji rob
+  stenske naprave od tal, ki ga uporabi samodejno načrtovanje (npr. radiator).
+- **T-kos** je majhna naprava s tremi priključki (predlogi »T-kos (razcep)« in »(zbiranje)«),
+  zato vsak priključek še vedno nosi največ eno cev.
 - **Zunanja naprava** (`EquipmentType.outdoor`, scena v9) stoji zunaj stavbe (npr. zunanja
   enota TČ). Samodejno načrtovanje jo postavi ob zunanje lice stene; v prostoru sproži
   opozorilo `outdoorInside`.
-- **Verzija scene:** `SCENE_VERSION = 9`. Starejše scene nadgradi `core/sceneMigrations.ts`
+- **Verzija scene:** `SCENE_VERSION = 10`. Starejše scene nadgradi `core/sceneMigrations.ts`
   (klicano iz `parseScene`). Vsaka sprememba shranjene oblike dobi novo verzijo, korak
   migracije in test.
 - **Katalog** je tabela `equipment_types` (na uporabnika, RLS). `definition` se ob branju

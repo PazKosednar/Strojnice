@@ -165,7 +165,9 @@ function support(e: Pick<Equipment, 'type'>, rotation: number, n: Point): number
 function wallElevation(e: Equipment, wall: Wall, costs: PlanCosts): number {
   const height = equipmentHeight(e.type)
   const highest = wall.height - (e.type.clearances?.top ?? 0) - height
-  const wanted = Math.max(costs.wallMountMinElevation, costs.wallMountCenter - height / 2)
+  const wanted =
+    e.type.mountingHeight ??
+    Math.max(costs.wallMountMinElevation, costs.wallMountCenter - height / 2)
   return Math.max(0, Math.round(Math.min(wanted, highest)))
 }
 

@@ -106,6 +106,12 @@ describe('layoutEquipment', () => {
     expect(gaps).toContain(180)
   })
 
+  it('hangs wall equipment with a mounting height at that height', () => {
+    const radiator: EquipmentType = { ...boiler, mountingHeight: 150, clearances: undefined }
+    const { scene: out } = layoutEquipment(place(roomScene(), 'r', radiator))
+    expect(out.equipment[0]!.elevation).toBe(150)
+  })
+
   it('puts connected items near each other', () => {
     let scene = place(roomScene(), 't', tank)
     scene = place(scene, 'b', boiler)

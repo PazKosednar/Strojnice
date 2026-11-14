@@ -51,6 +51,8 @@ export interface TypeDraft {
   model?: EquipmentModel
   /** Stands outside the building. */
   outdoor: boolean
+  /** Bottom edge above the floor for wall mounting (mm); empty = planning default. */
+  mountingHeight: string
 }
 
 const EMPTY_CLEARANCES: Record<ClearanceSideKey, string> = {
@@ -83,6 +85,7 @@ export function draftFromTemplate(template: EquipmentTemplate, id: string): Type
       network: p.network === true,
     })),
     outdoor: template.outdoor === true,
+    mountingHeight: '',
   }
 }
 
@@ -125,6 +128,7 @@ export function draftFromType(type: EquipmentType): TypeDraft {
     })),
     ...(type.model ? { model: type.model } : {}),
     outdoor: type.outdoor === true,
+    mountingHeight: type.mountingHeight === undefined ? '' : String(type.mountingHeight),
   }
 }
 
@@ -159,6 +163,7 @@ const MESSAGES = {
   portDiameter: 'Premer mora biti celo število v mm, večje od 0, ali prazno.',
   portKey: 'Ključ povezave potrebuje tok (ven ali noter).',
   portNetworkKey: 'Priključek na omrežje nima ključa povezave.',
+  mountingHeight: 'Vnesi višino v mm (celo število, 0 ali več) ali pusti prazno.',
 }
 
 /** Field key -> Slovenian message. Port fields use `ports.<index>.<field>`. */
@@ -229,6 +234,12 @@ export function draftToType(draft: TypeDraft): DraftResult {
     }
   })
 
+  const mountingText = draft.mountingHeight.trim()
+  const mountingHeight =
+    draft.mounting === 'wall' && mountingText !== '' ? parseInteger(mountingText) : undefined
+  if (mountingHeight === null || (mountingHeight !== undefined && mountingHeight < 0)) {
+    errors.mountingHeight = MESSAGES.mountingHeight
+  }
   if (Object.keys(errors).length > 0) return { ok: false, errors }
   const type: EquipmentType = {
     id: draft.id,
@@ -241,6 +252,7 @@ export function draftToType(draft: TypeDraft): DraftResult {
   if (Object.values(clearances).some((v) => v > 0)) type.clearances = clearances
   if (draft.model) type.model = draft.model
   if (draft.outdoor) type.outdoor = true
+  if (typeof mountingHeight === 'number') type.mountingHeight = mountingHeight
   return { ok: true, type }
 }
 

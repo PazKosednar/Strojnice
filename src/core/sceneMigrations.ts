@@ -1,4 +1,4 @@
-import { initialSettings, SCENE_VERSION } from './scene'
+import { DRAIN_SYSTEM, initialSettings, SCENE_VERSION } from './scene'
 
 type Obj = Record<string, unknown>
 
@@ -127,6 +127,18 @@ function v8ToV9(scene: Obj): Obj {
   return { ...scene, version: 9 }
 }
 
+/**
+ * v9 -> v10: projects gain the drain system (when they have no system with its id); an
+ * equipment type may carry a mounting height.
+ */
+function v9ToV10(scene: Obj): Obj {
+  const settings = isObj(scene.settings) ? scene.settings : null
+  if (!settings || !Array.isArray(settings.systems)) return { ...scene, version: 10 }
+  const has = settings.systems.some((s: unknown) => isObj(s) && s.id === DRAIN_SYSTEM.id)
+  const systems = has ? settings.systems : [...settings.systems, { ...DRAIN_SYSTEM }]
+  return { ...scene, version: 10, settings: { ...settings, systems } }
+}
+
 const MIGRATIONS: Record<number, (scene: Obj) => Obj> = {
   1: v1ToV2,
   2: v2ToV3,
@@ -136,6 +148,7 @@ const MIGRATIONS: Record<number, (scene: Obj) => Obj> = {
   6: v6ToV7,
   7: v7ToV8,
   8: v8ToV9,
+  9: v9ToV10,
 }
 
 /**
