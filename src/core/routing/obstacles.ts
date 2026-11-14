@@ -8,12 +8,7 @@ import {
 import type { Footprint } from '../equipmentGeometry'
 import { pipeEndKey, resolveEnd } from '../pipeEnds'
 import { effectiveRadius, insulationOf } from '../pipeSize'
-import {
-  portStubSegments,
-  segmentDistance,
-  segmentsOutsidePortStubs,
-  type Segment,
-} from '../rules/geometry'
+import { portStubSegments, segmentsOutsidePortStubs, type Segment } from '../rules/geometry'
 import type { PipeEnd, PlanBox, Point3, Scene, Wall } from '../scene'
 import { wallDirection, wallLength } from '../wallGeometry'
 import { wallExtensions } from '../wallJoins'
@@ -219,6 +214,22 @@ function horizontalRuns(segments: readonly Segment[]): Run[] {
     })
 }
 
+/**
+ * Distance between two segments as axis-aligned boxes see it: the largest gap between their
+ * extents along one axis (0 when the extents overlap on every axis).
+ */
+function axisGap(s: Segment, t: Segment): number {
+  let gap = 0
+  for (const axis of ['x', 'y', 'z'] as const) {
+    const s0 = Math.min(s.a[axis], s.b[axis])
+    const s1 = Math.max(s.a[axis], s.b[axis])
+    const t0 = Math.min(t.a[axis], t.b[axis])
+    const t1 = Math.max(t.a[axis], t.b[axis])
+    gap = Math.max(gap, t0 - s1, s0 - t1)
+  }
+  return gap
+}
+
 export function buildObstacleField(scene: Scene, options: ObstacleOptions): ObstacleField {
   const r = options.pipeRadius
   const walls = wallFrames(scene)
@@ -284,12 +295,14 @@ export function buildObstacleField(scene: Scene, options: ObstacleOptions): Obst
   /**
    * Spacing kept to a fixed straight run of another port: the full spacing, reduced only as
    * far as needed to keep this pipe's own fixed run free (manufacturers place connections
-   * closer together than the spacing between routed pipes).
+   * closer together than the spacing between routed pipes). The room is measured like the
+   * blocked boxes are built, per axis: diagonally offset ports are farther apart than the
+   * box around their runs reaches.
    */
   const spacingNear = (stub: Segment, otherRadius: number, spacing: number) => {
     let result = spacing
     for (const own of ownStubs) {
-      const room = segmentDistance(stub, own).distance - r - otherRadius - 1
+      const room = axisGap(stub, own) - r - otherRadius - 1
       result = Math.min(result, Math.max(0, room))
     }
     return result

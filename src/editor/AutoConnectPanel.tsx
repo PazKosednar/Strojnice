@@ -163,7 +163,7 @@ export function AutoConnectPanel() {
                         </td>
                         <td>{from}</td>
                         <td>
-                          {p.reason === 'ambiguous' ? (
+                          {p.candidates.length > 1 || p.reason === 'ambiguous' ? (
                             <select
                               aria-label={`Par za ${from}`}
                               value={choice.partner ?? ''}

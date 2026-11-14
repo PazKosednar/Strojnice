@@ -108,7 +108,7 @@ describe('proposeConnections', () => {
     expect(proposals[0]!.candidates).toHaveLength(1)
   })
 
-  it('lists the same diameter first and leaves out ends already paired', () => {
+  it('pairs only by the same diameter and gives no proposal without a new partner', () => {
     const scene = unwrap(
       addTerminal(plantRoom(), {
         id: 't3',
@@ -120,7 +120,7 @@ describe('proposeConnections', () => {
       }),
     )
     const a = proposeConnections(scene).find((x) => x.id === 'port:idu:A')
-    // IDU B and the cylinder coil (22) are paired with each other, so only t3 is offered.
+    // IDU A (28) and t3 (28) are each other's only candidate of the same diameter.
     expect(a).toMatchObject({ reason: 'onlyCandidate', to: terminal('t3') })
     const f = proposeConnections(scene).find((x) => x.id === 'port:idu:F')
     expect(f).toBeUndefined()
@@ -162,6 +162,28 @@ describe('proposeConnections', () => {
     )
     expect(flows.map((x) => x.reason)).toEqual(['ambiguous', 'ambiguous'])
     expect(flows[0]!.candidates).toEqual([port('idu', 'C')])
+  })
+})
+
+describe('proposeConnections alternatives', () => {
+  it('lets the user change a proposed partner to one of another diameter', () => {
+    // Like an expansion vessel (22) next to the indoor unit: IDU E (22) is the only
+    // candidate of the same diameter, IDU F (28) and the cylinder (42) can be chosen instead.
+    const vessel = box('ev', 'EV', [p('A', 'return', 22)])
+    const tank = box('tank', 'CYL', [p('H_RWE', 'return', 42)])
+    let scene = unwrap(
+      addEquipment(roomScene(), { id: 'idu', type: idu, position: { x: 1600, y: 1500 } }),
+    )
+    scene = unwrap(addEquipment(scene, { id: 'ev', type: vessel, position: { x: 2600, y: 1500 } }))
+    scene = unwrap(addEquipment(scene, { id: 'tank', type: tank, position: { x: 2600, y: 400 } }))
+    const proposals = proposeConnections(scene)
+    const ev = proposals.find((x) => x.id === 'port:ev:A')
+    expect(ev).toMatchObject({ reason: 'onlyCandidate', to: port('idu', 'E') })
+    // Proposed partner first, then the others by tag.
+    expect(ev!.candidates).toEqual([port('idu', 'E'), port('tank', 'H_RWE'), port('idu', 'F')])
+    const tankProposal = proposals.find((x) => x.id === 'port:tank:H_RWE')
+    expect(tankProposal).toMatchObject({ reason: 'ambiguous', to: null })
+    expect(tankProposal!.candidates).toContainEqual(port('idu', 'E'))
   })
 })
 

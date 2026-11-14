@@ -114,6 +114,41 @@ describe('buildObstacleField', () => {
     expect(buildObstacleField(withPort, own).blocked(p)).toBe(false)
   })
 
+  it('keeps its own straight run free next to diagonally offset ports (like the Vitocal IDU)', () => {
+    // Downward ports 55 mm apart in x and 75 mm in y (93 mm diagonally), as on the
+    // Vitocal 250-A indoor unit: B (22) beside A and C (28).
+    const port = (id: string, x: number, y: number, outerDiameter: number) => ({
+      id,
+      name: id,
+      systemId: 'supply',
+      position: { x, y, z: 1 },
+      direction: '-z' as const,
+      size: '',
+      outerDiameter,
+    })
+    const unit = {
+      ...boxType,
+      ports: [port('A', -165, 115, 28), port('B', -110, 40, 22), port('C', -55, 115, 28)],
+    }
+    const withPorts: Scene = {
+      ...roomScene(),
+      equipment: [
+        equipment({ id: 'idu', position: { x: 1600, y: 1300 }, elevation: 1200, type: unit }),
+      ],
+    }
+    // The pipe from B goes to a cylinder nozzle of 42 mm: radius 21.
+    const own = {
+      ...options,
+      pipeRadius: 21,
+      ownEquipmentIds: ['idu'],
+      ownEnds: [{ kind: 'port' as const, equipmentId: 'idu', portId: 'B' }],
+    }
+    // End of B's straight run (100 mm below the port).
+    expect(buildObstacleField(withPorts, own).blocked({ x: 1490, y: 1340, z: 1101 })).toBe(false)
+    // The runs of A and C themselves stay closed.
+    expect(buildObstacleField(withPorts, own).blocked({ x: 1435, y: 1415, z: 1150 })).toBe(true)
+  })
+
   it('reports clearance zones of other equipment only', () => {
     // Front of IDU at y = 1300, front clearance 500 -> zone y 800..1300, z 1200..2000.
     const p = { x: 2400, y: 1000, z: 1500 }
