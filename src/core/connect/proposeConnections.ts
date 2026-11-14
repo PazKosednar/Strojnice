@@ -20,7 +20,7 @@ export interface ConnectionProposal {
   systemId: string
 }
 
-interface FreeEnd {
+export interface FreeEnd {
   end: PipeEnd
   key: string
   /** Equipment id, or the terminal id (an end never pairs with its own owner). */
@@ -29,11 +29,17 @@ interface FreeEnd {
   systemId: string
   diameter: number
   connectionKey?: string
+  /** Flow at a port (out of / into its equipment); unknown at terminals. */
   flow?: 'out' | 'in'
 }
 
+/** Two ends can carry one stream only out -> in; an unknown flow fits either. */
+export function flowsFit(a: { flow?: 'out' | 'in' }, b: { flow?: 'out' | 'in' }): boolean {
+  return a.flow === undefined || b.flow === undefined || a.flow !== b.flow
+}
+
 /** Ends without a pipe that can be connected (ports need an outer diameter). */
-function freeEnds(scene: Scene): FreeEnd[] {
+export function freeEnds(scene: Scene): FreeEnd[] {
   const used = new Set(scene.pipes.flatMap((p) => [pipeEndKey(p.from), pipeEndKey(p.to)]))
   const ends: PipeEnd[] = [
     ...scene.equipment.flatMap((e) =>
@@ -55,9 +61,10 @@ function freeEnds(scene: Scene): FreeEnd[] {
       label: endLabel(resolved),
       systemId: endSystemId(resolved),
       diameter,
-      ...(resolved.kind === 'port' && resolved.port.connectionKey && resolved.port.flow
-        ? { connectionKey: resolved.port.connectionKey, flow: resolved.port.flow }
+      ...(resolved.kind === 'port' && resolved.port.connectionKey
+        ? { connectionKey: resolved.port.connectionKey }
         : {}),
+      ...(resolved.kind === 'port' && resolved.port.flow ? { flow: resolved.port.flow } : {}),
     })
   }
   // Deterministic order: by label (tags are exact identifiers), then by key.
@@ -69,6 +76,7 @@ function freeEnds(scene: Scene): FreeEnd[] {
 /**
  * Which free ends belong together:
  * - 'key': same connection key, opposite flow, different equipment, same system (out -> in),
+ * Ends with a known flow pair only out -> in.
  * - 'onlyCandidate': without a key, the two ends are each other's only free end of the same
  *   system and outer diameter on another item,
  * - 'ambiguous': any other end without a key that has free ends of the same system on another
@@ -110,7 +118,7 @@ export function proposeConnections(scene: Scene): ConnectionProposal[] {
 
   const plain = ends.filter((e) => !keyMatched.has(e.key))
   const sameSystem = (e: FreeEnd, o: FreeEnd) =>
-    o.owner !== e.owner && o.systemId === e.systemId && o.key !== e.key
+    o.owner !== e.owner && o.systemId === e.systemId && o.key !== e.key && flowsFit(e, o)
   const sameDiameter = (e: FreeEnd) =>
     plain.filter((o) => sameSystem(e, o) && o.diameter === e.diameter)
   /** Every free end of the same system on another item, the same outer diameter first. */
