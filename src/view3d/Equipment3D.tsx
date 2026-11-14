@@ -35,10 +35,20 @@ interface Props {
   selected: boolean
   conflict: boolean
   hiddenSystems: readonly string[]
+  /** Symbolic port stubs (the catalogue preview draws its own markers). */
+  showPorts?: boolean
+  showTag?: boolean
 }
 
 /** One placed equipment item: body in true dimensions, port stubs and the tag label. */
-export function Equipment3D({ item, selected, conflict, hiddenSystems }: Props) {
+export function Equipment3D({
+  item,
+  selected,
+  conflict,
+  hiddenSystems,
+  showPorts = true,
+  showTag = true,
+}: Props) {
   const color = conflict ? COLORS.conflict : selected ? COLORS.selected : COLORS.body
   const geometry =
     item.shape.kind === 'box' ? (
@@ -77,12 +87,11 @@ export function Equipment3D({ item, selected, conflict, hiddenSystems }: Props) 
       ) : (
         body
       )}
-      {item.ports
-        .filter((port) => !hiddenSystems.includes(port.systemId))
-        .map((port) => (
-          <PortStub key={port.key} port={port} />
-        ))}
-      <TagLabel text={item.tag} position={item.labelPosition} />
+      {showPorts &&
+        item.ports
+          .filter((port) => !hiddenSystems.includes(port.systemId))
+          .map((port) => <PortStub key={port.key} port={port} />)}
+      {showTag && <TagLabel text={item.tag} position={item.labelPosition} />}
     </group>
   )
 }

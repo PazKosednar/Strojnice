@@ -3,14 +3,20 @@ import type { EquipmentType } from '../core/scene'
 import { newId } from '../editor/newId'
 import { useCatalogStore } from '../stores/catalogStore'
 import { selectScene, useEditorStore } from '../stores/editorStore'
-import { describeType } from './describeType'
+import { CatalogCard } from './CatalogCard'
 import { EquipmentTypeForm } from './EquipmentTypeForm'
+import type { PublicProduct } from './public'
 import { PublicCatalogList } from './PublicCatalogList'
+import { TypeDetails } from './TypeDetails'
+import { matchesQuery } from './typeFacts'
 import { EQUIPMENT_TEMPLATES } from './templates'
 import { draftFromTemplate, draftFromType, type TypeDraft } from './typeDraft'
 
 type Mode =
   { kind: 'list' } | { kind: 'templates' } | { kind: 'form'; title: string; draft: TypeDraft }
+
+/** Open technical sheet: a public product or one of the user's types. */
+type Sheet = { kind: 'public'; product: PublicProduct } | { kind: 'own'; type: EquipmentType }
 
 /** The user's equipment catalogue: list, create from a template, edit, duplicate, delete, place. */
 export function CatalogPanel() {
@@ -26,6 +32,9 @@ export function CatalogPanel() {
   const tool = useEditorStore((s) => s.tool)
   const startPlacing = useEditorStore((s) => s.startPlacing)
   const [mode, setMode] = useState<Mode>({ kind: 'list' })
+  const [sheet, setSheet] = useState<Sheet | null>(null)
+  const [query, setQuery] = useState('')
+  const ownTypes = types.filter((type) => matchesQuery(query, type))
 
   useEffect(() => {
     if (status === 'idle') void load()
@@ -51,10 +60,29 @@ export function CatalogPanel() {
     })
   }
 
+  const place = (type: EquipmentType) => {
+    setSheet(null)
+    startPlacing(type)
+  }
+
+  const edit = (type: EquipmentType) =>
+    setMode({ kind: 'form', title: `Uredi tip: ${type.name}`, draft: draftFromType(type) })
+
   return (
     <div className="catalog">
       <h2>Katalog naprav</h2>
-      <PublicCatalogList onCopy={duplicate} />
+      <input
+        type="search"
+        className="catalog-search"
+        placeholder="Išči: ime, proizvajalec, oznaka …"
+        aria-label="Išči po katalogu"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      <PublicCatalogList
+        query={query}
+        onOpen={(product) => setSheet({ kind: 'public', product })}
+      />
 
       <h3>Moj katalog</h3>
       <p className="muted small">
@@ -107,51 +135,103 @@ export function CatalogPanel() {
         </p>
       )}
 
-      <ul className="catalog-list">
-        {types.map((type) => {
-          const active = tool === 'equipment' && placingType?.id === type.id
-          return (
-            <li key={type.id} className={active ? 'active' : undefined}>
-              <strong>{type.name}</strong>
-              <span className="muted small">{describeType(type)}</span>
+      {status === 'ready' && types.length > 0 && ownTypes.length === 0 && (
+        <p className="muted small">Ni zadetkov.</p>
+      )}
+      <ul className="catalog-grid">
+        {ownTypes.map((type) => (
+          <CatalogCard
+            key={type.id}
+            type={type}
+            active={tool === 'equipment' && placingType?.id === type.id}
+            onOpen={() => setSheet({ kind: 'own', type })}
+            onPlace={() => startPlacing(type)}
+          />
+        ))}
+      </ul>
+      {invalid.length > 0 && (
+        <ul className="catalog-list">
+          {invalid.map((entry) => (
+            <li key={entry.id}>
+              <strong>{entry.name}</strong>
+              <span className="error small">Zapisa ni mogoče prebrati ({entry.error}).</span>
               <span className="row">
-                <button type="button" aria-pressed={active} onClick={() => startPlacing(type)}>
-                  Postavi
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setMode({
-                      kind: 'form',
-                      title: `Uredi tip: ${type.name}`,
-                      draft: draftFromType(type),
-                    })
-                  }
-                >
-                  Uredi
-                </button>
-                <button type="button" onClick={() => duplicate(type)}>
-                  Podvoji
-                </button>
-                <button type="button" onClick={() => confirmRemove(type.id, type.name)}>
+                <button type="button" onClick={() => confirmRemove(entry.id, entry.name)}>
                   Izbriši
                 </button>
               </span>
             </li>
-          )
-        })}
-        {invalid.map((entry) => (
-          <li key={entry.id}>
-            <strong>{entry.name}</strong>
-            <span className="error small">Zapisa ni mogoče prebrati ({entry.error}).</span>
-            <span className="row">
-              <button type="button" onClick={() => confirmRemove(entry.id, entry.name)}>
+          ))}
+        </ul>
+      )}
+
+      {sheet?.kind === 'public' && (
+        <TypeDetails
+          type={sheet.product.type}
+          manufacturer={sheet.product.manufacturer}
+          simplified={sheet.product.simplified}
+          systems={systems}
+          onClose={() => setSheet(null)}
+          actions={
+            <>
+              <button type="button" className="primary" onClick={() => place(sheet.product.type)}>
+                Postavi v prostor
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSheet(null)
+                  duplicate(sheet.product.type)
+                }}
+              >
+                Kopiraj v moj katalog
+              </button>
+            </>
+          }
+        />
+      )}
+      {sheet?.kind === 'own' && (
+        <TypeDetails
+          type={sheet.type}
+          systems={systems}
+          onClose={() => setSheet(null)}
+          actions={
+            <>
+              <button type="button" className="primary" onClick={() => place(sheet.type)}>
+                Postavi v prostor
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSheet(null)
+                  edit(sheet.type)
+                }}
+              >
+                Uredi
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSheet(null)
+                  duplicate(sheet.type)
+                }}
+              >
+                Podvoji
+              </button>
+              <button
+                type="button"
+                className="danger"
+                onClick={() => {
+                  setSheet(null)
+                  confirmRemove(sheet.type.id, sheet.type.name)
+                }}
+              >
                 Izbriši
               </button>
-            </span>
-          </li>
-        ))}
-      </ul>
+            </>
+          }
+        />
+      )}
 
       {mode.kind === 'form' && (
         <EquipmentTypeForm

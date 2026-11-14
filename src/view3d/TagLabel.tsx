@@ -6,8 +6,9 @@ import type { Vec3 } from '../core/sceneToBoxes'
 const LABEL_HEIGHT = 0.16
 const CANVAS_HEIGHT = 72
 const FONT = '600 46px system-ui, "Segoe UI", sans-serif'
+const DEFAULT_BORDER = '#334155'
 
-function drawLabel(text: string): { canvas: HTMLCanvasElement; aspect: number } {
+function drawLabel(text: string, border: string): { canvas: HTMLCanvasElement; aspect: number } {
   const canvas = document.createElement('canvas')
   const measure = canvas.getContext('2d')
   if (measure) measure.font = FONT
@@ -17,8 +18,8 @@ function drawLabel(text: string): { canvas: HTMLCanvasElement; aspect: number } 
   const ctx = canvas.getContext('2d')
   if (ctx) {
     ctx.fillStyle = 'rgba(255, 255, 255, 0.94)'
-    ctx.strokeStyle = '#334155'
-    ctx.lineWidth = 3
+    ctx.strokeStyle = border
+    ctx.lineWidth = border === DEFAULT_BORDER ? 3 : 6
     ctx.beginPath()
     ctx.roundRect(2, 2, width - 4, CANVAS_HEIGHT - 4, 10)
     ctx.fill()
@@ -35,22 +36,31 @@ function drawLabel(text: string): { canvas: HTMLCanvasElement; aspect: number } 
 interface Props {
   text: string
   position: Vec3
+  /** Label height (m). */
+  height?: number
+  /** Border colour, e.g. the colour of a port's system. */
+  border?: string
 }
 
 /** Equipment tag as a camera-facing label, always drawn on top. */
-export function TagLabel({ text, position }: Props) {
+export function TagLabel({
+  text,
+  position,
+  height = LABEL_HEIGHT,
+  border = DEFAULT_BORDER,
+}: Props) {
   const { texture, aspect } = useMemo(() => {
-    const { canvas, aspect } = drawLabel(text)
+    const { canvas, aspect } = drawLabel(text, border)
     const texture = new CanvasTexture(canvas)
     texture.colorSpace = SRGBColorSpace
     return { texture, aspect }
-  }, [text])
+  }, [text, border])
 
   // The texture is created here, not by fiber, so it must be disposed here.
   useEffect(() => () => texture.dispose(), [texture])
 
   return (
-    <sprite position={position} scale={[LABEL_HEIGHT * aspect, LABEL_HEIGHT, 1]} renderOrder={10}>
+    <sprite position={position} scale={[height * aspect, height, 1]} renderOrder={10}>
       <spriteMaterial map={texture} depthTest={false} transparent toneMapped={false} />
     </sprite>
   )
