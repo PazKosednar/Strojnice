@@ -185,7 +185,7 @@ describe('simplified generic models', () => {
     expect(PUBLIC_PRODUCTS.filter((p) => p.simplified)).toEqual(generic)
   })
 
-  it('have the ports of the port files, without size, diameter or system', () => {
+  it('have the ports of the port files with the given sizes and systems, no diameter', () => {
     expect(
       type('generic-mesalni-ventil-caleffi-521-3-4').ports.map((p) => [
         p.id,
@@ -204,11 +204,31 @@ describe('simplified generic models', () => {
       depth: 69,
       height: 122,
     })
-    for (const port of generic.flatMap((p) => p.type.ports)) {
-      expect(port.size).toBe('')
-      expect(port.outerDiameter).toBeUndefined()
-      expect(port.systemId).toBe('nedoloceno')
-    }
+    const ports = (id: string) => type(id).ports.map((p) => [p.id, p.systemId, p.size])
+    expect(ports('generic-reducirni-ventil-honeywell-d06f-3-4')).toEqual([
+      ['in', 'cold', '3/4"'],
+      ['out', 'cold', '3/4"'],
+    ])
+    expect(ports('generic-filter-honeywell-ff06-3-4')).toEqual([
+      ['in', 'cold', '3/4"'],
+      ['out', 'cold', '3/4"'],
+    ])
+    expect(ports('generic-varnostna-skupina-caleffi-5261-3-4')).toEqual([
+      ['in', 'cold', '3/4" M'],
+      ['out', 'cold', '3/4" F'],
+      ['drain', 'nedoloceno', '1" M'],
+    ])
+    expect(ports('generic-mesalni-ventil-caleffi-521-3-4')).toEqual([
+      ['hot', 'dhw', '3/4" M'],
+      ['cold', 'cold', '3/4" M'],
+      ['mix', 'dhw', '3/4" M'],
+    ])
+    expect(ports('generic-cirkulacijska-crpalka-grundfos-comfort-15-14')).toEqual([
+      ['in', 'dhw', 'G 1'],
+      ['out', 'dhw', 'G 1'],
+    ])
+    expect(type('generic-cirkulacijska-crpalka-grundfos-comfort-15-14').tagPrefix).toBe('CP')
+    expect(generic.flatMap((p) => p.type.ports).some((p) => p.outerDiameter)).toBe(false)
   })
 })
 
