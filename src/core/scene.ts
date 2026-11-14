@@ -10,7 +10,7 @@
  */
 
 /** Current scene schema version. Bump when the stored shape changes. */
-export const SCENE_VERSION = 6
+export const SCENE_VERSION = 7
 
 /** Length unit used throughout the scene. */
 export type SceneUnits = 'mm'
@@ -141,6 +141,12 @@ export interface EquipmentModel {
   fileName: string
   rotation: ModelRotation
   bounds: { min: Point3; max: Point3 }
+  /**
+   * Point of the model (mm, model axes x and z) placed at the centre of the footprint, e.g.
+   * the axis of a vessel whose connection makes the model wider on one side. Without it the
+   * centre of `bounds` is used. Measured on the model geometry, so it may have decimals.
+   */
+  anchor?: { x: number; z: number }
 }
 
 /** Equipment definition from the user's catalogue. All dimensions are entered by the user. */

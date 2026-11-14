@@ -23,13 +23,17 @@ export function modelDimensions(
 }
 
 /**
- * Translation (mm, model axes) that puts the bottom centre of the model's bounds at the
- * origin, so the model stands where the equipment stands.
+ * Translation (mm, model axes) that puts the model's anchor (default: the centre of its
+ * bounds) at the origin, with the bottom of the bounds on it, so the model stands where the
+ * equipment stands.
  */
-export function modelOffset(bounds: EquipmentModel['bounds']): { x: number; y: number; z: number } {
+export function modelOffset(
+  bounds: EquipmentModel['bounds'],
+  anchor?: EquipmentModel['anchor'],
+): { x: number; y: number; z: number } {
   return {
-    x: -(bounds.min.x + bounds.max.x) / 2 + 0,
+    x: -(anchor?.x ?? (bounds.min.x + bounds.max.x) / 2) + 0,
     y: -bounds.min.y + 0,
-    z: -(bounds.min.z + bounds.max.z) / 2 + 0,
+    z: -(anchor?.z ?? (bounds.min.z + bounds.max.z) / 2) + 0,
   }
 }

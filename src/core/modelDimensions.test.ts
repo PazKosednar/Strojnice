@@ -86,3 +86,34 @@ describe('equipment type with a model', () => {
     })
   })
 })
+
+describe('model anchor', () => {
+  const user = '11111111-2222-3333-4444-555555555555'
+  const type = '66666666-7777-8888-9999-000000000000'
+  // Like Reflex N 35: wider on +x because of a connection, the vessel axis is not centred.
+  const vessel = { min: { x: -145, y: -1, z: -142 }, max: { x: 246, y: 467, z: 235 } }
+  const withModel = (anchor?: unknown) => ({
+    ...boxType,
+    model: {
+      path: `${user}/${type}/N35.glb`,
+      fileName: 'N35.glb',
+      rotation: 0,
+      bounds: vessel,
+      ...(anchor === undefined ? {} : { anchor }),
+    },
+  })
+
+  it('puts the anchor, not the centre of the bounds, at the origin', () => {
+    expect(modelOffset(vessel, { x: 43.9, z: 46.4 })).toEqual({ x: -43.9, y: 1, z: -46.4 })
+    expect(modelOffset(vessel)).toEqual({ x: -50.5, y: 1, z: -46.5 })
+  })
+
+  it('is optional, keeps decimals and must lie within the bounds', () => {
+    const ok = withModel({ x: 43.9, z: 46.4 })
+    expect(parseEquipmentType(JSON.parse(JSON.stringify(ok)))).toEqual({ ok: true, type: ok })
+    expect(parseEquipmentType(withModel())).toMatchObject({ ok: true })
+    expect(parseEquipmentType(withModel({ x: 300, z: 0 }))).toMatchObject({ ok: false })
+    expect(parseEquipmentType(withModel({ x: '43.9', z: 0 }))).toMatchObject({ ok: false })
+    expect(parseEquipmentType(withModel({ x: 0 }))).toMatchObject({ ok: false })
+  })
+})

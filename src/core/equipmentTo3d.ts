@@ -92,7 +92,7 @@ export function equipmentTo3d(scene: Scene): Equipment3d[] {
               base: toWorld(x, y, item.elevation),
               rotationY: (item.type.model.rotation * Math.PI) / 180,
               offset: ((o) => [o.x * MM + 0, o.y * MM + 0, o.z * MM + 0] as Vec3)(
-                modelOffset(item.type.model.bounds),
+                modelOffset(item.type.model.bounds, item.type.model.anchor),
               ),
             },
           }

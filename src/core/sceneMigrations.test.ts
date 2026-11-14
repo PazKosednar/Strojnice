@@ -279,6 +279,14 @@ describe('migrateScene v4 -> v5', () => {
 describe('migrateScene v5 -> v6', () => {
   it('only bumps the version (connection keys are optional new port fields)', () => {
     const v5 = { ...(migrateScene(clone(v4Scene)) as object), version: 5 }
-    expect(migrateScene(clone(v5))).toEqual({ ...v5, version: 6 })
+    // v6 -> v7 changes nothing either, so the result is v5 with the current version.
+    expect(migrateScene(clone(v5))).toEqual({ ...v5, version: SCENE_VERSION })
+  })
+})
+
+describe('migrateScene v6 -> v7', () => {
+  it('only bumps the version (the model anchor is an optional new field)', () => {
+    const v6 = { ...(migrateScene(clone(v4Scene)) as object), version: 6 }
+    expect(migrateScene(clone(v6))).toEqual({ ...v6, version: 7 })
   })
 })

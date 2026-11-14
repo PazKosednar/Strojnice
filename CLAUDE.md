@@ -76,7 +76,7 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   Cona odmika je kvader ob vsaki strani naprave v njeni višini, `top` nad njo.
 - **Predloge tipov** (`catalog/templates.ts`) določajo samo obliko, predpono in montažo.
   Mer, priključkov in odmikov ne vsebujejo; vnese jih uporabnik.
-- **Verzija scene:** `SCENE_VERSION = 6`. Starejše scene nadgradi `core/sceneMigrations.ts`
+- **Verzija scene:** `SCENE_VERSION = 7`. Starejše scene nadgradi `core/sceneMigrations.ts`
   (klicano iz `parseScene`). Vsaka sprememba shranjene oblike dobi novo verzijo, korak
   migracije in test.
 - **Katalog** je tabela `equipment_types` (na uporabnika, RLS). `definition` se ob branju
@@ -113,6 +113,9 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   potrdi s shranjevanjem tipa.
 - `model.bounds` (mm, osi modela: x desno, y gor, z proti gledalcu) se izmerijo ob nalaganju;
   `model.rotation` (0/90/180/270) obrne model, da je njegova sprednja stran spredaj.
+- `model.anchor` (neobvezno, scena v7): točka modela (x, z v mm osi modela, lahko z
+  decimalkami), ki pride na sredino tlorisa, npr. os posode, ko priključek model razširi;
+  brez nje velja sredina `bounds`.
 - Datoteka ostane v shrambi tudi, ko se tip izbriše iz kataloga (postavljene naprave v
   projektih jo še uporabljajo).
 

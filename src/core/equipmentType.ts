@@ -133,12 +133,30 @@ function model(value: unknown, path: string): EquipmentModel {
   if (max.x <= min.x || max.y <= min.y || max.z <= min.z) {
     throw new SceneFormatError(`${path}.bounds: max must be greater than min`)
   }
-  return {
+  const result: EquipmentModel = {
     path: modelPath,
     fileName: str(o.fileName, `${path}.fileName`),
     rotation,
     bounds: { min, max },
   }
+  if (o.anchor !== undefined) {
+    const anchor = obj(o.anchor, `${path}.anchor`)
+    const x = measured(anchor.x, `${path}.anchor.x`)
+    const z = measured(anchor.z, `${path}.anchor.z`)
+    if (x < min.x || x > max.x || z < min.z || z > max.z) {
+      throw new SceneFormatError(`${path}.anchor: must lie within the bounds`)
+    }
+    result.anchor = { x, z }
+  }
+  return result
+}
+
+/** A value measured on model geometry (mm): finite, decimals allowed. */
+function measured(value: unknown, path: string): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new SceneFormatError(`${path}: expected a number`)
+  }
+  return value
 }
 
 export type ParseEquipmentTypeResult =

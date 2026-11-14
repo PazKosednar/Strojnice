@@ -103,12 +103,21 @@ function v5ToV6(scene: Obj): Obj {
   return { ...scene, version: 6 }
 }
 
+/**
+ * v6 -> v7: an equipment model may carry an optional anchor (the point placed at the centre
+ * of the footprint). Nothing to convert; only the version changes.
+ */
+function v6ToV7(scene: Obj): Obj {
+  return { ...scene, version: 7 }
+}
+
 const MIGRATIONS: Record<number, (scene: Obj) => Obj> = {
   1: v1ToV2,
   2: v2ToV3,
   3: v3ToV4,
   4: v4ToV5,
   5: v5ToV6,
+  6: v6ToV7,
 }
 
 /**

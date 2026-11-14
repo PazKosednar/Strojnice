@@ -32,8 +32,8 @@ describe('public catalogue', () => {
   )
 
   it.each(PUBLIC_PRODUCTS.map((p) => [p.type.name, p] as const))(
-    '%s has ports within its extents (the model, when there is one), with an outer diameter',
-    (_name, { type, simplified }) => {
+    '%s has ports within its extents (the model, when there is one)',
+    (_name, { type }) => {
       const { shape } = type
       // Connection nozzles may stick out of the casing, so a model's extents count when
       // there is one (model x = local x, model z towards the viewer = local -y, model y up).
@@ -41,8 +41,8 @@ describe('public catalogue', () => {
       const local =
         model && model.rotation === 0
           ? (() => {
-              const cx = (model.bounds.min.x + model.bounds.max.x) / 2
-              const cz = (model.bounds.min.z + model.bounds.max.z) / 2
+              const cx = model.anchor?.x ?? (model.bounds.min.x + model.bounds.max.x) / 2
+              const cz = model.anchor?.z ?? (model.bounds.min.z + model.bounds.max.z) / 2
               return {
                 x: [model.bounds.min.x - cx, model.bounds.max.x - cx],
                 y: [-(model.bounds.max.z - cz), -(model.bounds.min.z - cz)],
@@ -63,8 +63,8 @@ describe('public catalogue', () => {
           expect(v, `${port.id}.${axis}`).toBeGreaterThanOrEqual(local[axis][0]! - 1)
           expect(v, `${port.id}.${axis}`).toBeLessThanOrEqual(local[axis][1]! + 1)
         }
-        // Simplified models: the port files give no diameter (to be entered by the user).
-        if (!simplified) {
+        // Optional: left empty where the pipe material decides it (Reflex, simplified models).
+        if (port.outerDiameter !== undefined) {
           expect(port.outerDiameter, `${port.id}.outerDiameter`).toBeGreaterThan(0)
         }
       }
@@ -215,13 +215,39 @@ describe('simplified generic models', () => {
 describe('Reflex', () => {
   const reflex = PUBLIC_PRODUCTS.filter((p) => p.manufacturer === 'Reflex')
 
-  it('has the three products, without ports (the models carry no port data)', () => {
+  it('has the three products; N 35 stands on the floor', () => {
     expect(reflex.map((p) => [p.type.id, p.type.tagPrefix, p.type.mounting])).toEqual([
-      ['reflex-n-35-7208501', 'EV', 'wall'],
+      ['reflex-n-35-7208501', 'EV', 'floor'],
       ['reflex-refix-dd-25-7380400', 'EV', 'wall'],
       ['reflex-fillset-compact-twist-6811805', 'FS', 'wall'],
     ])
-    expect(reflex.flatMap((p) => p.type.ports)).toEqual([])
+  })
+
+  it('has the ports read from the model geometry, without outer diameters', () => {
+    const ports = reflex.map((p) => [
+      p.type.id,
+      p.type.ports.map((q) => [q.id, q.systemId, q.position, q.direction, q.size]),
+    ])
+    expect(ports).toEqual([
+      ['reflex-n-35-7208501', [['A', 'return', { x: 202, y: 0, z: 130 }, '+x', 'R 3/4"']]],
+      ['reflex-refix-dd-25-7380400', [['A', 'cold', { x: 0, y: 0, z: 0 }, '-z', 'G 3/4"']]],
+      [
+        'reflex-fillset-compact-twist-6811805',
+        [
+          ['A', 'cold', { x: -87, y: 43, z: 111 }, '-x', 'R 1/2"'],
+          ['B', 'supply', { x: 87, y: 43, z: 111 }, '+x', 'R 1/2"'],
+        ],
+      ],
+    ])
+    expect(reflex.flatMap((p) => p.type.ports).some((q) => q.outerDiameter)).toBe(false)
+  })
+
+  it('places the vessel models on their axis, not on the centre of the bounds', () => {
+    expect(reflex.map((p) => p.type.model?.anchor)).toEqual([
+      { x: 43.9, z: 46.4 },
+      { x: 43.9, z: 46.4 },
+      { x: 130.6, z: 89.4 },
+    ])
   })
 
   it('vessels have the diameter of the product description and the height of the model', () => {
