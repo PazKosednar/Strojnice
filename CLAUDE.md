@@ -74,9 +74,13 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
 - **Trki in odmiki so opozorila, ne blokade** (`core/sceneWarnings.ts`). Dotik in prekrivanje
   do 1 mm ne štejeta. Stena šteje kot polna do svoje višine (odprtine se ne upoštevajo).
   Cona odmika je kvader ob vsaki strani naprave v njeni višini, `top` nad njo.
-- **Predloge tipov** (`catalog/templates.ts`) določajo samo obliko, predpono in montažo.
-  Mer, priključkov in odmikov ne vsebujejo; vnese jih uporabnik.
-- **Verzija scene:** `SCENE_VERSION = 8`. Starejše scene nadgradi `core/sceneMigrations.ts`
+- **Predloge tipov** (`catalog/templates.ts`) določajo obliko, predpono, montažo, zunanjo
+  postavitev in vloge priključkov (ime, sistem, tok, ključ, omrežje). Mer, položajev in
+  premerov priključkov ter odmikov ne vsebujejo; vnese jih uporabnik.
+- **Zunanja naprava** (`EquipmentType.outdoor`, scena v9) stoji zunaj stavbe (npr. zunanja
+  enota TČ). Samodejno načrtovanje jo postavi ob zunanje lice stene; v prostoru sproži
+  opozorilo `outdoorInside`.
+- **Verzija scene:** `SCENE_VERSION = 9`. Starejše scene nadgradi `core/sceneMigrations.ts`
   (klicano iz `parseScene`). Vsaka sprememba shranjene oblike dobi novo verzijo, korak
   migracije in test.
 - **Katalog** je tabela `equipment_types` (na uporabnika, RLS). `definition` se ob branju
@@ -179,8 +183,9 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
 - **Izhodi na omrežje** `addNetworkTerminals`: prost priključek brez para dobi izhod v steni
   (sistem in premer priključka) na najbližjem prostem mestu: stran od vogalov, odprtin,
   drugih izhodov in naprav pred steno, na višini priključka.
-- **Razporeditev** `layoutEquipment`: naprave v prostoru (ne zunaj, ne tiste z ročnimi
-  cevmi) ob stene, velike talne najprej; stenske s hrbtom na steno in sredino na
+- **Razporeditev** `layoutEquipment`: vse naprave brez ročnih cevi; notranje ob stene v
+  prostoru, zunanje ob zunanje lice stene (zadnje), velike talne najprej; stran proti steni
+  ohrani svoj odmik; stenske s hrbtom na steno in sredino na
   `wallMountCenter`, talne tudi obrnjene, da priključki gledajo v prostor. Dovoljeno samo
   brez trkov, z odmiki, razmikom `itemGap`, prostimi vrati in okni in prostim ravnim
   odsekom vsakega priključka; izbere se najkrajša ocenjena povezava do že postavljenih.

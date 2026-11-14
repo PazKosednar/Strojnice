@@ -182,3 +182,19 @@ describe('wall-mounted equipment at 0 mm', () => {
     expect(allWarnings(floorType).some((w) => w.kind === 'wallMountedAtFloor')).toBe(false)
   })
 })
+
+describe('outdoor equipment', () => {
+  it('is reported when it stands inside the room', () => {
+    const outdoorType = { ...cylinderType, outdoor: true }
+    const inside = {
+      ...roomScene(),
+      equipment: [equipment({ id: 'e1', position: { x: 1600, y: 900 }, type: outdoorType })],
+    }
+    expect(allWarnings(inside)).toContainEqual({ kind: 'outdoorInside', equipmentId: 'e1' })
+    const outside = {
+      ...inside,
+      equipment: [equipment({ id: 'e1', position: { x: -800, y: 900 }, type: outdoorType })],
+    }
+    expect(allWarnings(outside).some((w) => w.kind === 'outdoorInside')).toBe(false)
+  })
+})

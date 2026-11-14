@@ -139,9 +139,34 @@ describe('layoutEquipment', () => {
     }
   })
 
-  it('leaves equipment outside the room and equipment with manual pipes where it is', () => {
-    let scene = place(roomScene(), 'out', box('out', 600, 400), -800, 900)
-    scene = place(scene, 't', tank, 1600, 900)
+  it('puts outdoor equipment outside, indoor equipment inside', () => {
+    const outdoorType: EquipmentType = {
+      ...box('odu', 1000, 400),
+      outdoor: true,
+      clearances: { front: 0, back: 300, left: 0, right: 0, top: 0 },
+    }
+    // Dropped the wrong way round: the outdoor unit inside, the tank outside.
+    let scene = place(roomScene(), 'odu', outdoorType, 1600, 900)
+    scene = place(scene, 't', tank, -800, 900)
+    const { scene: out, notPlaced } = layoutEquipment(scene)
+    expect(notPlaced).toEqual([])
+    const odu = out.equipment.find((e) => e.id === 'odu')!
+    const t = out.equipment.find((e) => e.id === 't')!
+    expect(insideWalls(out.walls, odu.position)).toBe(false)
+    expect(insideWalls(out.walls, t.position)).toBe(true)
+    expect(layoutWarnings(out)).toEqual([])
+    // Back clearance of 300 mm kept to the outer wall face (-100 / 3300 / 1900 / -100).
+    const gaps = [
+      -100 - odu.position.x,
+      odu.position.x - 3300,
+      odu.position.y - 1900,
+      -100 - odu.position.y,
+    ]
+    expect(gaps).toContain(200 + 300)
+  })
+
+  it('leaves equipment with manual pipes where it is', () => {
+    let scene = place(roomScene(), 't', tank, 1600, 900)
     scene = place(scene, 'b', boiler, 1000, 900)
     scene = unwrap(
       addPipe(scene, {

@@ -10,7 +10,7 @@
  */
 
 /** Current scene schema version. Bump when the stored shape changes. */
-export const SCENE_VERSION = 8
+export const SCENE_VERSION = 9
 
 /** Length unit used throughout the scene. */
 export type SceneUnits = 'mm'
@@ -169,6 +169,11 @@ export interface EquipmentType {
   ports: Port[]
   clearances?: Clearances
   model?: EquipmentModel
+  /**
+   * The equipment stands outside the building (e.g. the outdoor unit of a heat pump):
+   * automatic planning puts it outside the room, against an outer wall face (scene v9).
+   */
+  outdoor?: boolean
 }
 
 /**

@@ -9,7 +9,8 @@ import { draftFromTemplate } from './typeDraft'
 const DIMENSION_ERROR = 'Vnesi mero v mm (celo število, večje od 0).'
 
 function renderForm(onSave = vi.fn().mockResolvedValue(true)) {
-  const cylinder = EQUIPMENT_TEMPLATES.find((t) => t.key === 'cylinder')!
+  // A cylinder template without ports: only the dimensions are missing.
+  const cylinder = { ...EQUIPMENT_TEMPLATES.find((t) => t.key === 'cylinder')!, ports: [] }
   render(
     <EquipmentTypeForm
       title="Nov tip"
@@ -48,7 +49,7 @@ describe('EquipmentTypeForm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Shrani tip' }))
     expect(onSave).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: 'Hranilnik',
+        name: 'Hranilnik STV',
         tagPrefix: 'CYL',
         shape: { kind: 'cylinder', diameter: 600, height: 1600 },
       }),

@@ -106,6 +106,7 @@ export const VIESSMANN: readonly PublicProduct[] = [
       tagPrefix: 'HP',
       shape: { kind: 'box', width: 1146, depth: 608, height: 841 },
       mounting: 'floor',
+      outdoor: true,
       // Ports: Viessmann technical data sheet 6246346 DE (9/2025), dimensioned drawing p. 25
       // (ODU 04–08); depth positions from CAD model Z026392. Valid for connection without the
       // mounting aid (Montagehilfe) and for ODU sizes 04–08 only.

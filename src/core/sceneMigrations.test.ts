@@ -294,6 +294,13 @@ describe('migrateScene v6 -> v7', () => {
 describe('migrateScene v7 -> v8', () => {
   it('only bumps the version (a port may have a flow without a key)', () => {
     const v7 = { ...(migrateScene(clone(v4Scene)) as object), version: 7 }
-    expect(migrateScene(clone(v7))).toEqual({ ...v7, version: 8 })
+    expect(migrateScene(clone(v7))).toEqual({ ...v7, version: SCENE_VERSION })
+  })
+})
+
+describe('migrateScene v8 -> v9', () => {
+  it('only bumps the version (a type may be marked as outdoor equipment)', () => {
+    const v8 = { ...(migrateScene(clone(v4Scene)) as object), version: 8 }
+    expect(migrateScene(clone(v8))).toEqual({ ...v8, version: 9 })
   })
 })

@@ -119,6 +119,14 @@ function v7ToV8(scene: Obj): Obj {
   return { ...scene, version: 8 }
 }
 
+/**
+ * v8 -> v9: an equipment type may be marked as outdoor equipment. Nothing to convert; only
+ * the version changes.
+ */
+function v8ToV9(scene: Obj): Obj {
+  return { ...scene, version: 9 }
+}
+
 const MIGRATIONS: Record<number, (scene: Obj) => Obj> = {
   1: v1ToV2,
   2: v2ToV3,
@@ -127,6 +135,7 @@ const MIGRATIONS: Record<number, (scene: Obj) => Obj> = {
   5: v5ToV6,
   6: v6ToV7,
   7: v7ToV8,
+  8: v8ToV9,
 }
 
 /**

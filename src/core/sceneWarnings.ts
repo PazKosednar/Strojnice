@@ -2,6 +2,7 @@ import { clearanceZones, type ClearanceSide } from './clearances'
 import { bodiesCollide, type Body } from './collisions'
 import { equipmentFootprint, equipmentHeight } from './equipmentGeometry'
 import { diameterMismatch, pipeClashes, routeDisconnected, type PipeClash } from './pipeChecks'
+import { insideWalls } from './plan/roomInterior'
 import { checkRules } from './rules/checkRules'
 import type { RuleViolation } from './rules/violation'
 import type { Equipment, Scene } from './scene'
@@ -21,6 +22,8 @@ export type SceneWarning =
   | { kind: 'collision'; equipmentId: string; other: ObstacleRef }
   /** Something stands in the required free space of `equipmentId`. */
   | { kind: 'clearance'; equipmentId: string; side: ClearanceSide; intruder: ObstacleRef }
+  /** Outdoor equipment standing inside a room. */
+  | { kind: 'outdoorInside'; equipmentId: string }
   /** Wall-mounted equipment at 0 mm: the user has not entered its mounting height yet. */
   | { kind: 'wallMountedAtFloor'; equipmentId: string }
   /** A port refers to a system that is not defined in this project. */
@@ -126,6 +129,12 @@ export function sceneWarnings(scene: Scene): SceneWarning[] {
   for (const pipe of scene.pipes) {
     if (diameterMismatch(scene, pipe)) {
       warnings.push({ kind: 'pipeDiameterMismatch', pipeId: pipe.id })
+    }
+  }
+
+  for (const { equipment } of items) {
+    if (equipment.type.outdoor && insideWalls(scene.walls, equipment.position)) {
+      warnings.push({ kind: 'outdoorInside', equipmentId: equipment.id })
     }
   }
 

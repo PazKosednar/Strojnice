@@ -49,6 +49,8 @@ export interface TypeDraft {
   ports: PortDraft[]
   /** Optional manufacturer 3D model (already uploaded). */
   model?: EquipmentModel
+  /** Stands outside the building. */
+  outdoor: boolean
 }
 
 const EMPTY_CLEARANCES: Record<ClearanceSideKey, string> = {
@@ -72,7 +74,15 @@ export function draftFromTemplate(template: EquipmentTemplate, id: string): Type
     diameter: '',
     height: '',
     clearances: { ...EMPTY_CLEARANCES },
-    ports: [],
+    ports: (template.ports ?? []).map((p, i) => ({
+      ...emptyPortDraft(`${i + 1}`, p.systemId),
+      id: p.id,
+      name: p.name,
+      flow: p.flow ?? '',
+      connectionKey: p.connectionKey ?? '',
+      network: p.network === true,
+    })),
+    outdoor: template.outdoor === true,
   }
 }
 
@@ -114,6 +124,7 @@ export function draftFromType(type: EquipmentType): TypeDraft {
       network: p.network === true,
     })),
     ...(type.model ? { model: type.model } : {}),
+    outdoor: type.outdoor === true,
   }
 }
 
@@ -229,6 +240,7 @@ export function draftToType(draft: TypeDraft): DraftResult {
   }
   if (Object.values(clearances).some((v) => v > 0)) type.clearances = clearances
   if (draft.model) type.model = draft.model
+  if (draft.outdoor) type.outdoor = true
   return { ok: true, type }
 }
 

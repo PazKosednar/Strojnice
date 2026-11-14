@@ -4,6 +4,7 @@ import { addEquipment } from '../../core/equipmentOps'
 import { endLabel, resolveEnd } from '../../core/pipeEnds'
 import { setPortDiameter } from '../../core/pipeOps'
 import { layoutEquipment } from '../../core/plan/layoutEquipment'
+import { insideWalls } from '../../core/plan/roomInterior'
 import { planConnections } from '../../core/plan/planConnections'
 import { untimedRouteAll } from '../../core/routing/untimed'
 import type { EquipmentType, PipeEnd, Scene } from '../../core/scene'
@@ -22,13 +23,13 @@ const typeOf = (id: string): EquipmentType => PUBLIC_PRODUCTS.find((p) => p.type
 /**
  * The plant room of the demo project: heat pump (outdoor unit outside), indoor unit, DHW
  * cylinder, expansion vessel, safety group, mixing valve and circulation pump, all dropped
- * in the middle of a 3200 × 1800 room. Outer diameters of the generic fittings are test
+ * in the middle of a 3200 × 1800 room (the outdoor unit too). Outer diameters of the generic fittings are test
  * values (the catalogue leaves them to the user).
  */
 function plantRoom(): Scene {
   let scene = roomScene()
   const items: [string, string, number, number][] = [
-    ['odu', 'viessmann-vitocal-250-a-odu-250-a', -800, 900],
+    ['odu', 'viessmann-vitocal-250-a-odu-250-a', 1600, 900],
     ['idu', 'viessmann-vitocal-250-a-idu-a', 1600, 900],
     ['cyl', 'viessmann-vitocell-100-v-cvwb-300', 1600, 900],
     ['ev', 'reflex-n-35-7208501', 1600, 900],
@@ -62,6 +63,13 @@ describe('planning a plant room without input', () => {
     const start = plantRoom()
     const layout = layoutEquipment(start)
     expect(layout.notPlaced).toEqual([])
+    // The outdoor unit, dropped in the room too, goes outside; everything else stays in.
+    for (const e of layout.scene.equipment) {
+      expect([e.tag, insideWalls(layout.scene.walls, e.position)]).toEqual([
+        e.tag,
+        e.tag !== 'HP-01',
+      ])
+    }
     expect(
       sceneWarnings(layout.scene).filter((w) => w.kind === 'collision' || w.kind === 'clearance'),
     ).toEqual([])

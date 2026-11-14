@@ -15,7 +15,8 @@ export function dimensionsText(type: EquipmentType): string {
 }
 
 export function mountingText(type: EquipmentType): string {
-  return type.mounting === 'wall' ? 'stenska' : 'talna'
+  const mounting = type.mounting === 'wall' ? 'stenska' : 'talna'
+  return type.outdoor ? `${mounting}, zunanja` : mounting
 }
 
 const DIRECTIONS: Record<PortDirection, string> = {

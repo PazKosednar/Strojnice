@@ -150,6 +150,14 @@ export function EquipmentTypeForm({ title, initial, systems, onSave, onCancel }:
                 </select>
               )}
             </Field>
+            <label className="toggle">
+              <input
+                type="checkbox"
+                checked={draft.outdoor}
+                onChange={(e) => set({ outdoor: e.target.checked })}
+              />
+              Zunanja naprava (stoji zunaj stavbe)
+            </label>
 
             <h3>Mere (iz dokumentacije proizvajalca)</h3>
             {draft.shapeKind === 'box' ? (

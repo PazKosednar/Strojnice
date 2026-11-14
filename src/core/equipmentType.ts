@@ -105,6 +105,10 @@ export function readEquipmentType(value: unknown, path: string): EquipmentType {
   if (o.model !== undefined && o.model !== null) {
     type.model = model(o.model, `${path}.model`)
   }
+  if (o.outdoor !== undefined && o.outdoor !== null) {
+    if (typeof o.outdoor !== 'boolean') throw new SceneFormatError(`${path}.outdoor: not a boolean`)
+    if (o.outdoor) type.outdoor = true
+  }
   return type
 }
 

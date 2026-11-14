@@ -59,6 +59,8 @@ export function warningText(warning: SceneWarning, scene: Scene): string {
             : `drugo cev (${pipeOf(warning.with.id).replace('Cev ', '')})`
       return `${pipeOf(warning.pipeId)}: trasa gre skozi ${what}.`
     }
+    case 'outdoorInside':
+      return `${tagOf(warning.equipmentId)} je zunanja naprava, a stoji v prostoru. Postavi jo zunaj (ali uporabi »Samodejno načrtuj«).`
     case 'wallMountedAtFloor':
       return `${tagOf(warning.equipmentId)} je stenska naprava na višini 0 mm. V lastnostih vnesi višino montaže (Višina od tal), sicer cevi iz spodnjih priključkov nimajo prostora.`
     case 'ruleViolation':

@@ -182,14 +182,18 @@ function candidatePoses(scene: Scene, e: Equipment, costs: PlanCosts): (Pose & {
         x: wall.start.x + (d.x * length) / 2 + n.x * (wall.thickness / 2 + 10),
         y: wall.start.y + (d.y * length) / 2 + n.y * (wall.thickness / 2 + 10),
       }
-      if (!insideWalls(scene.walls, mid)) continue
+      // Indoor equipment goes to the faces inside the room, outdoor equipment outside.
+      if (insideWalls(scene.walls, mid) === (e.type.outdoor === true)) continue
       // Back (local +y) into the wall: (-sin θ, cos θ) = -n.
       const back = normalizeRotation((Math.atan2(n.x, -n.y) * 180) / Math.PI)
       const turns = e.type.mounting === 'wall' ? [0] : [0, 90, 270, 180]
       const elevation = e.type.mounting === 'wall' ? wallElevation(e, wall, costs) : 0
       for (const turn of turns) {
         const rotation = normalizeRotation(back + turn)
-        const offset = wall.thickness / 2 + support(e, rotation, n)
+        // The side facing the wall keeps its clearance from it.
+        const c = e.type.clearances
+        const facing = c ? { 0: c.back, 90: c.right, 270: c.left, 180: c.front }[turn]! : 0
+        const offset = wall.thickness / 2 + support(e, rotation, n) + facing
         for (let along = 0; along <= length; along += step) {
           poses.push({
             position: {
@@ -231,7 +235,8 @@ function stand(world: World, e: Equipment, portStraight: number) {
 }
 
 function fits(scene: Scene, world: World, e: Equipment, costs: PlanCosts): boolean {
-  if (!outlinePoints(e).every((p) => insideWalls(scene.walls, p))) return false
+  const outdoor = e.type.outdoor === true
+  if (!outlinePoints(e).every((p) => insideWalls(scene.walls, p) !== outdoor)) return false
   const body = equipmentBody(e)
   if (world.solids.some((s) => bodiesCollide(body, s))) return false
   const others = world.bodies
@@ -247,7 +252,7 @@ function fits(scene: Scene, world: World, e: Equipment, costs: PlanCosts): boole
   const spacing = scene.settings.pipeSpacing
   const otherStubs = world.stubBodies
   for (const stub of stubsOf(e, scene.settings.portStraight)) {
-    if (!insideWalls(scene.walls, stub.point)) return false
+    if (insideWalls(scene.walls, stub.point) === outdoor) return false
     if (stub.point.z > wallHeight) return false
     const run = stubBody(stub, 0)
     const wide = stubBody(stub, spacing)
@@ -295,7 +300,10 @@ function cornerDistance(scene: Scene, p: Point): number {
   return best
 }
 
-/** Equipment to arrange: inside the room and without manual pipes. Big floor items first. */
+/**
+ * Equipment to arrange: everything without manual pipes. Indoor equipment first (big floor
+ * items, then wall items), outdoor equipment last, so it follows the indoor connections.
+ */
 function arrangeOrder(scene: Scene): Equipment[] {
   const manual = new Set(
     scene.pipes
@@ -308,9 +316,10 @@ function arrangeOrder(scene: Scene): Equipment[] {
     return width * depth
   }
   return scene.equipment
-    .filter((e) => !manual.has(e.id) && insideWalls(scene.walls, e.position))
+    .filter((e) => !manual.has(e.id))
     .sort(
       (a, b) =>
+        Number(a.type.outdoor === true) - Number(b.type.outdoor === true) ||
         Number(a.type.mounting === 'wall') - Number(b.type.mounting === 'wall') ||
         area(b) - area(a) ||
         (a.tag < b.tag ? -1 : a.tag > b.tag ? 1 : 0),
@@ -318,7 +327,8 @@ function arrangeOrder(scene: Scene): Equipment[] {
 }
 
 /**
- * Arranges the equipment in the room without asking. Each item, the big floor items first,
+ * Arranges the equipment without asking; outdoor equipment (`type.outdoor`) goes outside,
+ * against an outer wall face, everything else into the room. Each item, the big floor items first,
  * goes to the best place against a wall face inside the room: wall-mounted items with their
  * back to the wall, their middle at `wallMountCenter`, floor items back to the wall or turned so their ports
  * face the room. A place is allowed only when the item does not collide with walls, other
@@ -359,7 +369,7 @@ export function layoutEquipment(scene: Scene, costs: PlanCosts = PLAN_COSTS): La
       const cost =
         connectionCost(scene, world, candidate, costs) +
         (pose.turn === 0 ? 0 : costs.turnPenalty) +
-        costs.cornerWeight * cornerDistance(scene, pose.position)
+        (item.type.outdoor ? 0 : costs.cornerWeight * cornerDistance(scene, pose.position))
       if (best && cost >= best.cost) continue
       if (!fits(scene, world, candidate, costs)) continue
       best = {

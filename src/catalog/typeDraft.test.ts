@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { INITIAL_SETTINGS } from '../core/scene'
 import { parseEquipmentType } from '../core/equipmentType'
 import { boxType, cylinderType } from '../core/testFixtures'
+import { PUBLIC_PRODUCTS } from './public'
 import { EQUIPMENT_TEMPLATES } from './templates'
 import {
   draftFromTemplate,
@@ -13,27 +15,41 @@ import {
 const template = (key: string) => EQUIPMENT_TEMPLATES.find((t) => t.key === key)!
 
 describe('templates', () => {
-  it('define only shape, prefix and mounting', () => {
+  it('give shape, prefix, mounting and port roles, never dimensions or port positions', () => {
+    const allowed = ['key', 'label', 'mounting', 'outdoor', 'ports', 'shapeKind', 'tagPrefix']
     for (const t of EQUIPMENT_TEMPLATES) {
-      expect(Object.keys(t).sort()).toEqual(['key', 'label', 'mounting', 'shapeKind', 'tagPrefix'])
+      for (const k of Object.keys(t)) expect(allowed).toContain(k)
+      for (const p of t.ports ?? []) {
+        expect(
+          Object.keys(p).every((k) =>
+            ['id', 'name', 'systemId', 'flow', 'connectionKey', 'network'].includes(k),
+          ),
+        ).toBe(true)
+        expect(INITIAL_SETTINGS.systems.map((s) => s.id)).toContain(p.systemId)
+      }
     }
-    expect(EQUIPMENT_TEMPLATES.map((t) => t.tagPrefix)).toEqual([
-      'HP',
-      'IDU',
-      'CYL',
-      'EV',
-      'MF',
-      'EQ',
-    ])
+    expect(EQUIPMENT_TEMPLATES.filter((t) => t.outdoor).map((t) => t.key)).toEqual(['outdoor'])
+  })
+
+  it('pair every connection key out -> in (with the templates and the public catalogue)', () => {
+    const ports = [
+      ...EQUIPMENT_TEMPLATES.flatMap((t) => t.ports ?? []),
+      ...PUBLIC_PRODUCTS.flatMap((p) => p.type.ports),
+    ]
+    const keys = new Set(ports.flatMap((p) => (p.connectionKey ? [p.connectionKey] : [])))
+    for (const key of keys) {
+      const flows = ports.filter((p) => p.connectionKey === key).map((p) => p.flow)
+      expect([key, flows.includes('out') && flows.includes('in')]).toEqual([key, true])
+    }
   })
 })
 
 describe('draftFromTemplate', () => {
-  it('leaves every dimension empty and has no ports or clearances', () => {
+  it('leaves every dimension and port position empty; keeps the port roles', () => {
     const draft = draftFromTemplate(template('cylinder'), 'id-1')
     expect(draft).toMatchObject({
       id: 'id-1',
-      name: 'Hranilnik',
+      name: 'Hranilnik STV',
       tagPrefix: 'CYL',
       shapeKind: 'cylinder',
       mounting: 'floor',
@@ -41,15 +57,47 @@ describe('draftFromTemplate', () => {
       depth: '',
       diameter: '',
       height: '',
-      ports: [],
+      outdoor: false,
     })
     expect(Object.values(draft.clearances).every((v) => v === '')).toBe(true)
+    expect(
+      draft.ports.map((p) => [p.id, p.systemId, p.flow, p.x, p.y, p.z, p.outerDiameter]),
+    ).toEqual([
+      ['VWE', 'supply', 'in', '', '', '', ''],
+      ['RWE', 'return', 'out', '', '', '', ''],
+      ['EK', 'cold', 'in', '', '', '', ''],
+      ['AB', 'dhw', 'out', '', '', '', ''],
+      ['EZ', 'dhw', 'in', '', '', '', ''],
+    ])
+    expect(draftFromTemplate(template('outdoor'), 'id-2').outdoor).toBe(true)
   })
 
-  it('cannot be saved until the dimensions are entered', () => {
-    const result = draftToType(draftFromTemplate(template('indoor'), 'id-1'))
+  it('cannot be saved until the dimensions and port positions are entered', () => {
+    const result = draftToType(draftFromTemplate(template('radiator'), 'id-1'))
     expect(result.ok).toBe(false)
-    expect(!result.ok && Object.keys(result.errors).sort()).toEqual(['depth', 'height', 'width'])
+    expect(!result.ok && Object.keys(result.errors).sort()).toEqual([
+      'depth',
+      'height',
+      'ports.0.x',
+      'ports.0.y',
+      'ports.0.z',
+      'ports.1.x',
+      'ports.1.y',
+      'ports.1.z',
+      'width',
+    ])
+  })
+
+  it('keeps the outdoor mark through the form', () => {
+    const draft = {
+      ...draftFromTemplate(template('generic'), 'id-3'),
+      width: '600',
+      depth: '400',
+      height: '800',
+      outdoor: true,
+    }
+    const result = draftToType(draft)
+    expect(result.ok && result.type.outdoor).toBe(true)
   })
 })
 

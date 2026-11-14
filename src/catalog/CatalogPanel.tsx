@@ -95,7 +95,10 @@ export function CatalogPanel() {
 
       {mode.kind === 'templates' && (
         <div className="template-list" role="group" aria-label="Predloga">
-          <p className="small">Izberi predlogo (določi le obliko, predpono in montažo):</p>
+          <p className="small">
+            Izberi predlogo (oblika, predpona, montaža in vloge priključkov; mere in položaje
+            priključkov vneseš iz dokumentacije):
+          </p>
           {EQUIPMENT_TEMPLATES.map((template) => (
             <button
               key={template.key}
