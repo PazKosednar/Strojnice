@@ -210,29 +210,42 @@ function candidatePoses(scene: Scene, e: Equipment, costs: PlanCosts): (Pose & {
 interface World {
   /** Walls, obstacles, forbidden zones, openings to keep free. */
   solids: Body[]
-  /** Equipment standing (placed or fixed). */
+  /** Wall bodies (computed once). */
+  walls: Body[]
+  /** Equipment standing (placed or fixed), with its body and clearance zones. */
   items: Equipment[]
+  bodies: Body[]
+  zones: Body[]
   stubs: Stub[]
+  /** Straight runs of the standing items (without spacing). */
+  stubBodies: Body[]
+}
+
+function stand(world: World, e: Equipment, portStraight: number) {
+  const stubs = stubsOf(e, portStraight)
+  world.items.push(e)
+  world.bodies.push(equipmentBody(e))
+  world.zones.push(...clearanceZones(e))
+  world.stubs.push(...stubs)
+  world.stubBodies.push(...stubs.map((st) => stubBody(st, 0)))
 }
 
 function fits(scene: Scene, world: World, e: Equipment, costs: PlanCosts): boolean {
   if (!outlinePoints(e).every((p) => insideWalls(scene.walls, p))) return false
   const body = equipmentBody(e)
   if (world.solids.some((s) => bodiesCollide(body, s))) return false
-  const others = world.items.map(equipmentBody)
+  const others = world.bodies
   // Room between items for pipes and hands.
   const roomy = grown(body, costs.itemGap)
   if (others.some((o) => bodiesCollide(roomy, o))) return false
   const zones = clearanceZones(e)
-  const walls = wallBodies(scene).map((w) => w.body)
+  const walls = world.walls
   if (zones.some((z) => [...walls, ...others].some((o) => bodiesCollide(z, o)))) return false
-  if (world.items.some((o) => clearanceZones(o).some((z) => bodiesCollide(z, body)))) {
-    return false
-  }
+  if (world.zones.some((z) => bodiesCollide(z, body))) return false
   // Every port must keep its straight run free (with the pipe spacing) and inside the room.
   const wallHeight = Math.max(...scene.walls.map((w) => w.height))
   const spacing = scene.settings.pipeSpacing
-  const otherStubs = world.stubs.map((s) => stubBody(s, 0))
+  const otherStubs = world.stubBodies
   for (const stub of stubsOf(e, scene.settings.portStraight)) {
     if (!insideWalls(scene.walls, stub.point)) return false
     if (stub.point.z > wallHeight) return false
@@ -328,9 +341,14 @@ export function layoutEquipment(scene: Scene, costs: PlanCosts = PLAN_COSTS): La
   ]
   const world: World = {
     solids,
-    items: [...fixed],
-    stubs: fixed.flatMap((e) => stubsOf(e, scene.settings.portStraight)),
+    walls: wallBodies(scene).map((w) => w.body),
+    items: [],
+    bodies: [],
+    zones: [],
+    stubs: [],
+    stubBodies: [],
   }
+  for (const e of fixed) stand(world, e, scene.settings.portStraight)
 
   const placed = new Map<string, Pose>()
   const notPlaced: string[] = []
@@ -352,8 +370,7 @@ export function layoutEquipment(scene: Scene, costs: PlanCosts = PLAN_COSTS): La
     const standing: Equipment = best ? { ...item, ...best.pose } : item
     if (best) placed.set(item.id, best.pose)
     else notPlaced.push(item.id)
-    world.items.push(standing)
-    world.stubs.push(...stubsOf(standing, scene.settings.portStraight))
+    stand(world, standing, scene.settings.portStraight)
   }
 
   const moved = [...placed.keys()].filter((id) => {
