@@ -104,6 +104,9 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   `core/routing/costs.ts` (niso standardi). Velikost mreže se preveri pred gradnjo
   (`buildGrid`), čas na cev je omejen, računanje teče v Web Workerju (`src/routing/`).
 - **Preboji sten** se ne shranjujejo: vedno se izračunajo iz trase (`wallCrossings`).
+- **Izbira v 3D:** klik (ne konec vlečenja) izbere napravo ali cev; ob vsaki izbiri (tudi v
+  2D) kamera gladko pride do elementa (`core/focus3d.ts`, `view3d/CameraRig.tsx`), kroženje in
+  zoom gresta nato okoli njega. Geometrije 3D ne spreminja.
 - **Čist 3D pogled:** pravilo je čista funkcija `core/wallVisibility.ts` (zunanja normala,
   prag s histerezo, pogled od zgoraj); uporablja se v `useFrame` brez pisanja v store.
 
