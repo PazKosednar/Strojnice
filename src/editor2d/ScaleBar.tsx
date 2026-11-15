@@ -14,11 +14,11 @@ export function ScaleBar({ view, height }: Props) {
   const y = height - 20
   return (
     <g className="scale-bar" pointerEvents="none">
-      <rect x={10} y={y - 18} width={px + 20} height={28} fill="#ffffffcc" rx={3} />
+      <rect x={10} y={y - 18} width={px + 20} height={28} fill="var(--plan-chip)" rx={3} />
       <path
         d={`M 20 ${y - 5} V ${y} H ${20 + px} V ${y - 5}`}
         fill="none"
-        stroke="#111827"
+        stroke="var(--plan-ink)"
         strokeWidth={2}
       />
       <text x={20 + px / 2} y={y - 8} textAnchor="middle">

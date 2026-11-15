@@ -25,7 +25,12 @@ export function PlanGrid({ view, width, height, gridSize }: Props) {
           x={mod(origin.x, step)}
           y={mod(origin.y, step)}
         >
-          <path d={`M ${step} 0 L 0 0 0 ${step}`} fill="none" stroke="#eceff3" strokeWidth={1} />
+          <path
+            d={`M ${step} 0 L 0 0 0 ${step}`}
+            fill="none"
+            stroke="var(--plan-grid)"
+            strokeWidth={1}
+          />
         </pattern>
         <pattern
           id="grid-major"
@@ -36,12 +41,17 @@ export function PlanGrid({ view, width, height, gridSize }: Props) {
           y={mod(origin.y, major)}
         >
           <rect width={major} height={major} fill="url(#grid-minor)" />
-          <path d={`M ${major} 0 L 0 0 0 ${major}`} fill="none" stroke="#d9dee5" strokeWidth={1} />
+          <path
+            d={`M ${major} 0 L 0 0 0 ${major}`}
+            fill="none"
+            stroke="var(--plan-grid-major)"
+            strokeWidth={1}
+          />
         </pattern>
       </defs>
       <rect width={width} height={height} fill="url(#grid-major)" />
-      <line x1={origin.x} y1={0} x2={origin.x} y2={height} stroke="#c3cad4" />
-      <line x1={0} y1={origin.y} x2={width} y2={origin.y} stroke="#c3cad4" />
+      <line x1={origin.x} y1={0} x2={origin.x} y2={height} stroke="var(--plan-axis)" />
+      <line x1={0} y1={origin.y} x2={width} y2={origin.y} stroke="var(--plan-axis)" />
     </g>
   )
 }

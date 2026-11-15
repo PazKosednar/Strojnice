@@ -12,7 +12,6 @@ import { startRoomPlan } from './autoConnectRuntime'
 import { RectRoomForm } from './RectRoomForm'
 import { SaveStatusIndicator } from './SaveStatusIndicator'
 import { SpaceDraftForm } from './SpaceDraftForm'
-import { SystemLegend } from './SystemLegend'
 import { TerminalDraftForm } from './TerminalDraftForm'
 
 export type ViewMode = '2d' | 'both' | '3d'
@@ -71,29 +70,104 @@ export function Toolbar({ projectName, viewMode, onViewMode }: Props) {
   return (
     <div className="toolbar-wrap">
       <div className="toolbar" role="toolbar" aria-label="Orodja">
-        <Link to="/projekti" className="back-link">
-          ← Projekti
+        <Link to="/projekti" className="back-link" aria-label="Nazaj na projekte" title="Projekti">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          </svg>
         </Link>
         <strong className="project-title">{projectName}</strong>
-        <span className="toolbar-sep" />
-        {toolButton('select', 'Izberi')}
-        <button
-          type="button"
-          aria-expanded={roomFormOpen}
-          onClick={() => setRoomFormOpen((open) => !open)}
-        >
-          Pravokoten prostor
-        </button>
-        {toolButton('wall', 'Stena')}
-        <button
-          type="button"
-          aria-pressed={tool === 'equipment'}
-          onClick={() => setPanelTab('catalog')}
-          title="Odpre katalog; tam pri napravi klikni »Postavi«"
-        >
-          Dodaj napravo
-        </button>
-        {toolButton('pipe', 'Cev')}
+        <span className="tool-group" role="group" aria-label="Risanje">
+          {toolButton('select', 'Izberi')}
+          <button
+            type="button"
+            aria-expanded={roomFormOpen}
+            onClick={() => setRoomFormOpen((open) => !open)}
+            title="Pravokoten prostor po merah"
+          >
+            Prostor
+          </button>
+          {toolButton('wall', 'Stena')}
+          <button
+            type="button"
+            aria-pressed={tool === 'equipment'}
+            onClick={() => setPanelTab('catalog')}
+            title="Odpre katalog; tam pri napravi klikni »Postavi«"
+          >
+            Naprava
+          </button>
+          {toolButton('pipe', 'Cev')}
+          {toolButton('delete', 'Briši')}
+          <span className="more">
+            <button
+              type="button"
+              aria-expanded={moreOpen}
+              aria-pressed={MORE_TOOLS.some((t) => t.tool === tool)}
+              onClick={() => setMoreOpen((open) => !open)}
+            >
+              Več
+            </button>
+            {moreOpen && (
+              <div className="more-menu" role="menu" aria-label="Več">
+                {MORE_TOOLS.map((t) => (
+                  <button
+                    key={t.tool}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={tool === t.tool}
+                    onClick={() => {
+                      setTool(t.tool)
+                      setMoreOpen(false)
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+                <hr />
+                <label className="toggle">
+                  <input
+                    type="checkbox"
+                    checked={showClearances}
+                    onChange={(e) => setShowClearances(e.target.checked)}
+                  />
+                  Odmiki v tlorisu
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    rerouteAll()
+                    setMoreOpen(false)
+                  }}
+                  disabled={routing.total > 0}
+                  title="Ročnih cevi ne spremeni"
+                >
+                  Ponovno spelji samodejne cevi
+                </button>
+                <hr />
+                <label className="menu-field">
+                  Stene v 3D
+                  <select
+                    value={wallViewMode}
+                    onChange={(e) => setWallViewMode(e.target.value as WallViewMode)}
+                  >
+                    <option value="hide">Skrij sprednje</option>
+                    <option value="transparent">Prosojne sprednje</option>
+                    <option value="all">Pokaži vse</option>
+                  </select>
+                </label>
+                <label className="menu-field">
+                  Cevi v 3D
+                  <select
+                    value={pipeLook}
+                    onChange={(e) => setPipeLook(e.target.value as PipeLook)}
+                  >
+                    <option value="copper">Baker</option>
+                    <option value="system">Barve sistemov</option>
+                  </select>
+                </label>
+              </div>
+            )}
+          </span>
+        </span>
         <button
           type="button"
           className="primary"
@@ -110,102 +184,52 @@ export function Toolbar({ projectName, viewMode, onViewMode }: Props) {
           }
           title="Predlaga, kateri prosti priključki se povežejo, in vse cevi spelje skupaj"
         >
-          Samodejno poveži in spelji
+          Samodejno poveži
         </button>
-        {toolButton('delete', 'Briši')}
-        <span className="toolbar-sep" />
-        <button
-          type="button"
-          onClick={undo}
-          disabled={!canUndo}
-          title="Razveljavi (Ctrl+Z)"
-          aria-label="Razveljavi"
-        >
-          ↶
-        </button>
-        <button
-          type="button"
-          onClick={redo}
-          disabled={!canRedo}
-          title="Uveljavi (Ctrl+Y)"
-          aria-label="Uveljavi"
-        >
-          ↷
-        </button>
-        <span className="more">
-          <button
-            type="button"
-            aria-expanded={moreOpen}
-            aria-pressed={MORE_TOOLS.some((t) => t.tool === tool)}
-            onClick={() => setMoreOpen((open) => !open)}
-          >
-            Več ▾
-          </button>
-          {moreOpen && (
-            <div className="more-menu" role="menu" aria-label="Več">
-              {MORE_TOOLS.map((t) => (
-                <button
-                  key={t.tool}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={tool === t.tool}
-                  onClick={() => {
-                    setTool(t.tool)
-                    setMoreOpen(false)
-                  }}
-                >
-                  {t.label}
-                </button>
-              ))}
-              <hr />
-              <label className="toggle">
-                <input
-                  type="checkbox"
-                  checked={showClearances}
-                  onChange={(e) => setShowClearances(e.target.checked)}
-                />
-                Odmiki v tlorisu
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  rerouteAll()
-                  setMoreOpen(false)
-                }}
-                disabled={routing.total > 0}
-                title="Ročnih cevi ne spremeni"
-              >
-                Ponovno speljaj vse samodejne
-              </button>
-              <hr />
-              <label>
-                Stene v 3D{' '}
-                <select
-                  value={wallViewMode}
-                  onChange={(e) => setWallViewMode(e.target.value as WallViewMode)}
-                >
-                  <option value="hide">Skrij sprednje stene</option>
-                  <option value="transparent">Prosojne sprednje stene</option>
-                  <option value="all">Pokaži vse</option>
-                </select>
-              </label>
-              <label>
-                Cevi v 3D{' '}
-                <select value={pipeLook} onChange={(e) => setPipeLook(e.target.value as PipeLook)}>
-                  <option value="copper">baker</option>
-                  <option value="system">barve sistemov</option>
-                </select>
-              </label>
-            </div>
-          )}
-        </span>
         {routing.total > 0 && (
           <span className="routing-status" role="status">
             Speljujem cevi {routing.done}/{routing.total} …
           </span>
         )}
         <span className="spacer" />
-        <span className="segmented" role="group" aria-label="Pogled">
+        <SaveStatusIndicator />
+        <span className="tool-group" role="group" aria-label="Zgodovina">
+          <button
+            type="button"
+            className="icon"
+            onClick={undo}
+            disabled={!canUndo}
+            title="Razveljavi (Ctrl+Z)"
+            aria-label="Razveljavi"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M6 3 2.5 6.5 6 10M3 6.5h6.5a3.5 3.5 0 0 1 0 7H7"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="icon"
+            onClick={redo}
+            disabled={!canRedo}
+            title="Uveljavi (Ctrl+Y)"
+            aria-label="Uveljavi"
+          >
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M10 3l3.5 3.5L10 10M13 6.5H6.5a3.5 3.5 0 0 0 0 7H9"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              />
+            </svg>
+          </button>
+        </span>
+        <span className="tool-group" role="group" aria-label="Pogled">
           {VIEWS.map((v) => (
             <button
               key={v.mode}
@@ -217,10 +241,6 @@ export function Toolbar({ projectName, viewMode, onViewMode }: Props) {
             </button>
           ))}
         </span>
-        <SaveStatusIndicator />
-      </div>
-      <div className="toolbar toolbar-secondary">
-        <SystemLegend />
       </div>
       {roomFormOpen && <RectRoomForm onDone={() => setRoomFormOpen(false)} />}
       {tool === 'terminal' && <TerminalDraftForm />}

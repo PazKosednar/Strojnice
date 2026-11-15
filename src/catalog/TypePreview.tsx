@@ -62,20 +62,26 @@ function Drawing({ title, body, round, zones, markers, topLabel, bottomLabel }: 
     <figure className="type-preview-view">
       <figcaption>{title}</figcaption>
       <svg width={W} height={H} role="img" aria-label={title}>
-        <rect width={W} height={H} fill="#fafafa" stroke="#ddd" />
+        <rect width={W} height={H} fill="var(--plan-paper)" stroke="var(--line)" />
         {zones.map((zone, i) => (
-          <rect key={i} {...rect(zone)} fill="none" stroke="#b45309" strokeDasharray="5 4" />
+          <rect
+            key={i}
+            {...rect(zone)}
+            fill="none"
+            stroke="var(--plan-clearance)"
+            strokeDasharray="5 4"
+          />
         ))}
         {round ? (
           <circle
             cx={sx((body.x0 + body.x1) / 2)}
             cy={sy((body.y0 + body.y1) / 2)}
             r={((body.x1 - body.x0) / 2) * scale}
-            fill="#e8eef7"
-            stroke="#334155"
+            fill="var(--plan-body)"
+            stroke="var(--plan-body-line)"
           />
         ) : (
-          <rect {...rect(body)} fill="#e8eef7" stroke="#334155" />
+          <rect {...rect(body)} fill="var(--plan-body)" stroke="var(--plan-body-line)" />
         )}
         {markers.map((m) => (
           <g key={m.key}>
@@ -89,7 +95,7 @@ function Drawing({ title, body, round, zones, markers, topLabel, bottomLabel }: 
                 strokeWidth={3}
               />
             )}
-            <circle cx={sx(m.u)} cy={sy(m.v)} r={4} fill={m.color} stroke="#fff" />
+            <circle cx={sx(m.u)} cy={sy(m.v)} r={4} fill={m.color} stroke="var(--plan-paper)" />
           </g>
         ))}
         <text x={W / 2} y={12} textAnchor="middle" className="preview-label">

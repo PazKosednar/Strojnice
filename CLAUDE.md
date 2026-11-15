@@ -31,7 +31,14 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   spreminjaj jih (ne prevajaj, ne spreminjaj velikosti črk, ne normaliziraj).
 - **Uporabniški vmesnik je v slovenščini**, koda in komentarji v angleščini.
 - Vmesnik je preprost: glavni koraki v eni vrstici (prostor, naprava, cev, samodejno
-  načrtuj, samodejno poveži), redka orodja v meniju »Več«. 3D ima ilustrativni videz (opečnat zunanji in
+  načrtuj, samodejno poveži), redka orodja v meniju »Več«, legenda sistemov v spodnji
+  vrstici. **Položaj (x, y) se ureja samo z vlečenjem v tlorisu**, ne s polji. **Zunanji
+  premer priključka** se v lastnostih naprave samo prikaže; polje za vnos je le pri
+  priključku, ki premera v katalogu nima (Reflex, generične armature). Nastavitve projekta
+  so zložene v razdelke.
+- **Videz:** ena temna tema (zeleno-črne površine, tanke obrobe, mint poudarek), vse barve
+  so spremenljivke v `src/index.css` (`--plan-*` za tloris SVG); v komponentah ni barvnih
+  kod. Pisava Geist (Google Fonts, `index.html`). 3D ima ilustrativni videz (opečnat zunanji in
   blokovni notranji sloj stene, tla s ploščicami čez prostor, bakrene cevi s koleni, bele
   naprave, mehka svetloba); teksture so narisane v programu (`view3d/textures.ts`).
 - Majhne datoteke z eno odgovornostjo; po vsaki zaključeni nalogi testi in commit.

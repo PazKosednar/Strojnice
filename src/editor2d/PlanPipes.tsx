@@ -85,7 +85,7 @@ export function PlanPipes({ scene, view, hiddenSystems, selectedPipeId, selected
               cx={p.x}
               cy={p.y}
               r={Math.max(3, width * 0.8)}
-              fill="#fff"
+              fill="var(--plan-paper)"
               stroke={color}
               strokeWidth={2}
               pointerEvents="none"
@@ -104,7 +104,7 @@ export function PlanPipes({ scene, view, hiddenSystems, selectedPipeId, selected
               <polyline
                 points={points}
                 fill="none"
-                stroke="#2563eb"
+                stroke="var(--plan-select)"
                 strokeOpacity={0.35}
                 strokeWidth={width + 8}
                 strokeLinejoin="round"

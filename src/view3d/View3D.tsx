@@ -63,7 +63,7 @@ export default function View3D() {
         camera={{ fov: 35, near: 0.05, far: 500, position: [6, 6, 8] }}
         aria-label="3D pogled"
       >
-        <color attach="background" args={['#f3f4f2']} />
+        <color attach="background" args={['#0a1310']} />
         <StudioLights />
         <Floor floor={boxes.find((box) => box.kind === 'floor')} />
         <Walls3D
@@ -109,6 +109,7 @@ export default function View3D() {
         <OrbitControls makeDefault enableDamping={false} minDistance={0.2} />
         <CameraRig boxes={boxes} resetToken={resetToken} focus={focus} focusKey={focusKey} />
       </Canvas>
+      <span className="pane-label">3D</span>
       <button type="button" className="view3d-reset" onClick={() => setResetToken((t) => t + 1)}>
         Ponastavi pogled
       </button>

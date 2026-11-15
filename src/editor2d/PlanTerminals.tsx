@@ -38,7 +38,7 @@ export function PlanTerminals({ scene, view, states, selectedId, hiddenSystems }
               width={12}
               height={12}
               fill={colors.get(terminal.systemId) ?? UNKNOWN_PIPE_COLOR}
-              stroke={selected ? '#2563eb' : '#111827'}
+              stroke={selected ? 'var(--plan-select)' : 'var(--plan-ink)'}
               strokeWidth={selected ? 3 : 1.5}
             />
             <text x={p.x + 10} y={p.y - 8} className="terminal-tag">

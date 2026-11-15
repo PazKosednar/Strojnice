@@ -320,22 +320,22 @@ export function Plan2D() {
           <ScaleBar view={activeView} height={size.height} />
         </svg>
       )}
+      <span className="pane-label">Tloris</span>
       <button type="button" className="plan2d-fit" onClick={() => setFitPending(true)}>
         Prilagodi pogled
       </button>
       {!hasWalls && (
         <div className="plan-guide" role="note">
-          <strong>Kako začeti</strong>
+          <strong>Prazen projekt</strong>
           <ol>
             <li>
-              <b>Pravokoten prostor</b>: vpiši mere prostora.
+              <b>Prostor</b>: vpiši mere prostora.
             </li>
             <li>
-              <b>Dodaj napravo</b>: v katalogu pri napravi klikni »Postavi« in klikni v tloris.
-              Stenski napravi vpiši višino od tal.
+              <b>Naprava</b>: v katalogu pri napravi klikni »Postavi« in klikni v tloris.
             </li>
             <li>
-              <b>Samodejno poveži in spelji</b>: cevi se povežejo in speljejo same.
+              <b>Samodejno načrtuj</b>: naprave se razporedijo, cevi povežejo in speljejo.
             </li>
           </ol>
         </div>

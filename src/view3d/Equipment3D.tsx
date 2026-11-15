@@ -9,7 +9,7 @@ import { illustrationTextures } from './textures'
 
 const COLORS = {
   body: '#f2f3f1',
-  selected: '#9cc0ff',
+  selected: '#8ff0cf',
   conflict: '#f1b0b0',
   edges: '#c3c6c4',
 }
@@ -103,7 +103,7 @@ export function Equipment3D({
             <mesh position={item.center} rotation-y={item.rotationY}>
               {geometry}
               <meshBasicMaterial visible={false} />
-              <Edges color={conflict ? '#dc2626' : '#2563eb'} lineWidth={2} />
+              <Edges color={conflict ? '#ff7a70' : '#08df9c'} lineWidth={2} />
             </mesh>
           )}
         </>

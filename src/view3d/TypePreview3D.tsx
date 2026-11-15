@@ -125,7 +125,7 @@ export function TypePreview3D({ type, systems }: Props) {
       }}
       aria-label="3D predogled naprave"
     >
-      <color attach="background" args={['#f4f6f8']} />
+      <color attach="background" args={['#0f1b17']} />
       <StudioLights />
       <Equipment3D
         item={item}
@@ -144,7 +144,7 @@ export function TypePreview3D({ type, systems }: Props) {
           size={size}
         />
       ))}
-      <gridHelper args={[size * 3, 12, '#c9ced4', '#e1e5e9']} />
+      <gridHelper args={[size * 3, 12, '#2a4037', '#1a2a24']} />
       <OrbitControls makeDefault target={target} enableDamping={false} />
     </Canvas>
   )

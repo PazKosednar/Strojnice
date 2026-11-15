@@ -6,7 +6,7 @@ import { clickHandlers, type ClickHandlers } from './clickHandlers'
 import { illustrationTextures } from './textures'
 
 const UP = new Vector3(0, 1, 0)
-const SELECTED = '#2563eb'
+const SELECTED = '#08df9c'
 /** Press fittings are a little darker and smoother than the drawn tube. */
 const FITTING = '#b8703f'
 

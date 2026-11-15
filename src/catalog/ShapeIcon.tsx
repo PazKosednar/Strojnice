@@ -34,10 +34,17 @@ export function ShapeIcon({ type }: { type: EquipmentType }) {
       <svg viewBox={`0 0 ${W} ${H}`} className="shape-icon" role="img" aria-label="valj">
         <path
           d={`M${cx - rx},${cyTop} L${cx - rx},${cyBottom} A${rx},${ry} 0 0 0 ${cx + rx},${cyBottom} L${cx + rx},${cyTop} Z`}
-          fill="#e7ebf0"
-          stroke="#7c8794"
+          fill="var(--icon-side)"
+          stroke="var(--icon-line)"
         />
-        <ellipse cx={cx} cy={cyTop} rx={rx} ry={ry} fill="#f7f9fb" stroke="#7c8794" />
+        <ellipse
+          cx={cx}
+          cy={cyTop}
+          rx={rx}
+          ry={ry}
+          fill="var(--icon-top)"
+          stroke="var(--icon-line)"
+        />
       </svg>
     )
   }
@@ -46,18 +53,18 @@ export function ShapeIcon({ type }: { type: EquipmentType }) {
       {/* top, front (y = 0 side), right (x = w side) */}
       <polygon
         points={[p(0, 0, h), p(w, 0, h), p(w, d, h), p(0, d, h)].join(' ')}
-        fill="#f7f9fb"
-        stroke="#7c8794"
+        fill="var(--icon-top)"
+        stroke="var(--icon-line)"
       />
       <polygon
         points={[p(0, d, 0), p(w, d, 0), p(w, d, h), p(0, d, h)].join(' ')}
-        fill="#e7ebf0"
-        stroke="#7c8794"
+        fill="var(--icon-side)"
+        stroke="var(--icon-line)"
       />
       <polygon
         points={[p(w, 0, 0), p(w, d, 0), p(w, d, h), p(w, 0, h)].join(' ')}
-        fill="#d6dce3"
-        stroke="#7c8794"
+        fill="var(--icon-shade)"
+        stroke="var(--icon-line)"
       />
     </svg>
   )

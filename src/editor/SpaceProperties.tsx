@@ -7,7 +7,7 @@ import { NumberField } from './NumberField'
 import { CATEGORY_LABELS, ZONE_KIND_LABELS } from './ruleTexts'
 import { TextField } from './TextField'
 
-/** Position, size, turn and heights of an obstacle or zone (whole mm). */
+/** Size, turn and heights of an obstacle or zone (whole mm); it is moved in the plan. */
 function BoxFields({
   box,
   onChange,
@@ -17,16 +17,6 @@ function BoxFields({
 }) {
   return (
     <>
-      <NumberField
-        label="X"
-        value={box.center.x}
-        onCommit={(x) => onChange({ center: { ...box.center, x } })}
-      />
-      <NumberField
-        label="Y"
-        value={box.center.y}
-        onCommit={(y) => onChange({ center: { ...box.center, y } })}
-      />
       <NumberField label="Širina" value={box.width} onCommit={(width) => onChange({ width })} />
       <NumberField label="Globina" value={box.depth} onCommit={(depth) => onChange({ depth })} />
       <NumberField

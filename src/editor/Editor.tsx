@@ -4,6 +4,7 @@ import { useAutoRouting } from '../routing/useAutoRouting'
 import { useEditorStore } from '../stores/editorStore'
 import { AutoConnectPanel } from './AutoConnectPanel'
 import { SidePanel } from './SidePanel'
+import { SystemLegend } from './SystemLegend'
 import { Toolbar, type ViewMode } from './Toolbar'
 import { useEditorShortcuts } from './useEditorShortcuts'
 import { useSceneAutosave } from './useSceneAutosave'
@@ -54,6 +55,9 @@ export function Editor({ projectId, projectName }: Props) {
         <AutoConnectPanel />
         <SidePanel />
       </div>
+      <footer className="status-bar">
+        <SystemLegend />
+      </footer>
     </div>
   )
 }

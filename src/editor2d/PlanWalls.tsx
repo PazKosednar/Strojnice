@@ -11,7 +11,7 @@ interface Props {
   selection: Selection
 }
 
-const SELECTED = '#2563eb'
+const SELECTED = 'var(--plan-select)'
 
 function openingShapes(wall: Wall, opening: Opening) {
   const d = wallDirection(wall)
@@ -51,8 +51,8 @@ export function PlanWalls({ scene, view, selection }: Props) {
             key={wall.id}
             data-testid={`wall-${wall.id}`}
             points={toSvgPoints(view, wallOutline(wall, extensions.get(wall.id)))}
-            fill={selected ? '#bfd3ff' : '#a7adb5'}
-            stroke={selected ? SELECTED : '#5b616a'}
+            fill={selected ? 'var(--plan-wall-selected)' : 'var(--plan-wall)'}
+            stroke={selected ? SELECTED : 'var(--plan-wall-line)'}
             strokeWidth={selected ? 2 : 1}
           />
         )
@@ -61,13 +61,13 @@ export function PlanWalls({ scene, view, selection }: Props) {
         const wall = scene.walls.find((w) => w.id === opening.wallId)
         if (!wall) return null
         const selected = selection?.kind === 'opening' && selection.id === opening.id
-        const stroke = selected ? SELECTED : '#374151'
+        const stroke = selected ? SELECTED : 'var(--plan-ink)'
         const { body, lines, swing } = openingShapes(wall, opening)
         return (
           <g key={opening.id} data-testid={`opening-${opening.id}`}>
             <polygon
               points={toSvgPoints(view, body)}
-              fill="#ffffff"
+              fill="var(--plan-paper)"
               stroke={stroke}
               strokeWidth={selected ? 2 : 1}
             />

@@ -8,7 +8,7 @@ import type { WallViewMode } from '../stores/editorStore'
 import { illustrationTextures, metricBox } from './textures'
 
 /** Tint of a selected wall (multiplies the texture). */
-const SELECTED_TINT = '#9cc0ff'
+const SELECTED_TINT = '#8ff0cf'
 /** Thickness of the drawn brick outer leaf (m); the rest is the block inner leaf. */
 const BRICK_LEAF = 0.11
 

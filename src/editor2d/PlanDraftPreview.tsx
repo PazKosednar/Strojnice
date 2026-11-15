@@ -11,9 +11,9 @@ interface Props {
 }
 
 const SNAP_COLORS: Record<SnapKind, string> = {
-  endpoint: '#16a34a',
-  angle: '#ea580c',
-  grid: '#6b7280',
+  endpoint: 'var(--plan-select)',
+  angle: 'var(--plan-clearance)',
+  grid: 'var(--plan-ink-dim)',
 }
 
 /** Wall being drawn: dashed axis, live length label and the snap marker. */
@@ -34,14 +34,21 @@ export function PlanDraftPreview({ view, start, target, snapKind, typed }: Props
         y1={s.y}
         x2={t.x}
         y2={t.y}
-        stroke="#2563eb"
+        stroke="var(--plan-select)"
         strokeWidth={2}
         strokeDasharray="6 4"
       />
       {marker}
       <g transform={`translate(${t.x + 12} ${t.y - 12})`}>
-        <rect x={-4} y={-14} width={label.length * 7.5 + 8} height={20} rx={3} fill="#1f2937" />
-        <text x={0} y={0} fill="#fff" className="draft-label">
+        <rect
+          x={-4}
+          y={-14}
+          width={label.length * 7.5 + 8}
+          height={20}
+          rx={3}
+          fill="var(--plan-label)"
+        />
+        <text x={0} y={0} fill="var(--plan-label-ink)" className="draft-label">
           {label}
         </text>
       </g>

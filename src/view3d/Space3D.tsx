@@ -3,7 +3,7 @@ import type { SpaceBox3d, Vec3 } from '../core/sceneToBoxes'
 import { TagLabel } from './TagLabel'
 
 const ZONE_COLORS = {
-  forbidden: '#dc2626',
+  forbidden: '#ff7a70',
   avoid: '#ea580c',
   preferred: '#16a34a',
 } as const
@@ -24,7 +24,7 @@ export function Space3D({ boxes, selectedId }: Props) {
             <group key={box.id}>
               <mesh position={box.center} rotation-y={box.rotationY}>
                 <boxGeometry args={box.size} />
-                <meshStandardMaterial color={selected ? '#9cc0ff' : '#9ca3af'} roughness={0.8} />
+                <meshStandardMaterial color={selected ? '#8ff0cf' : '#9ca3af'} roughness={0.8} />
                 <Edges color="#374151" />
               </mesh>
               <TagLabel text={box.label} position={box.labelPosition} />
@@ -36,7 +36,7 @@ export function Space3D({ boxes, selectedId }: Props) {
           <mesh key={box.id} position={box.center} rotation-y={box.rotationY} renderOrder={2}>
             <boxGeometry args={box.size} />
             <meshBasicMaterial color={color} transparent opacity={0.12} depthWrite={false} />
-            <Edges color={selected ? '#2563eb' : color} />
+            <Edges color={selected ? '#08df9c' : color} />
           </mesh>
         )
       })}

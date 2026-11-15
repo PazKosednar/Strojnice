@@ -52,7 +52,8 @@ export function Floor({ floor }: { floor: Box3d | undefined }) {
   return (
     <>
       <mesh geometry={geometry} position={floor.center}>
-        <meshStandardMaterial map={illustrationTextures().tiles} roughness={0.9} />
+        {/* Toned down a little: on the dark stage a pure white slab would glare. */}
+        <meshStandardMaterial map={illustrationTextures().tiles} color="#aab5b0" roughness={0.9} />
       </mesh>
       <ContactShadows
         position={[cx, 0.002, cz]}

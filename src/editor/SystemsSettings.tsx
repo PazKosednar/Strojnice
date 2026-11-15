@@ -10,7 +10,6 @@ export function SystemsSettings({ systems }: { systems: readonly SystemDef[] }) 
   const apply = useEditorStore((s) => s.apply)
   return (
     <>
-      <h3>Sistemi</h3>
       <ul className="system-list">
         {systems.map((system) => (
           <li key={system.id}>

@@ -64,7 +64,9 @@ export function LoginPage() {
 
   return (
     <main className="page narrow">
+      <span className="app-title">Strojnice</span>
       <h1>{isSignIn ? 'Prijava' : 'Registracija'}</h1>
+      <p className="muted lead">Načrtovanje strojnih inštalacij v tlorisu in 3D.</p>
       <form onSubmit={(e) => void submit(e)} className="stack" noValidate>
         <label>
           E-pošta

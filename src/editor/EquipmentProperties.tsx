@@ -28,6 +28,7 @@ export function EquipmentProperties({ equipment, systems }: Props) {
   // A placed item keeps its own copy of the type; offer the newer public version.
   const product = PUBLIC_PRODUCTS.find((p) => p.type.id === type.id)
   const outdated = product && JSON.stringify(product.type) !== JSON.stringify(type)
+  const missing = type.ports.filter((p) => p.outerDiameter === undefined).length
 
   return (
     <>
@@ -46,17 +47,8 @@ export function EquipmentProperties({ equipment, systems }: Props) {
           </button>
         </div>
       )}
+      <p className="selection-name">{type.name}</p>
       <TextField label="Oznaka" value={equipment.tag} onCommit={(tag) => update({ tag })} />
-      <NumberField
-        label="X"
-        value={equipment.position.x}
-        onCommit={(x) => update({ position: { ...equipment.position, x } })}
-      />
-      <NumberField
-        label="Y"
-        value={equipment.position.y}
-        onCommit={(y) => update({ position: { ...equipment.position, y } })}
-      />
       <NumberField
         label="Višina od tal"
         value={equipment.elevation}
@@ -70,45 +62,24 @@ export function EquipmentProperties({ equipment, systems }: Props) {
         value={equipment.rotation}
         onCommit={(rotation) => update({ rotation })}
       />
-      <p className="row">
+      <p className="actions">
         <button type="button" onClick={() => apply((s) => rotateEquipment(s, equipment.id, 90))}>
           Zasukaj 90°
         </button>
         <button type="button" onClick={() => duplicateSelected(equipment.id)}>
           Podvoji
         </button>
-        <button type="button" onClick={() => apply((s) => removeEquipment(s, equipment.id))}>
+        <button
+          type="button"
+          className="danger"
+          onClick={() => apply((s) => removeEquipment(s, equipment.id))}
+        >
           Izbriši
         </button>
       </p>
+      <p className="muted small">Položaj spremeniš z vlečenjem v tlorisu.</p>
 
-      <h3>Tip</h3>
-      <dl className="info">
-        <dt>Ime</dt>
-        <dd>{type.name}</dd>
-        <dt>Montaža</dt>
-        <dd>{type.mounting === 'wall' ? 'stenska' : 'talna'}</dd>
-        <dt>Mere</dt>
-        <dd>
-          {shape.kind === 'box'
-            ? `${shape.width} × ${shape.depth} × ${shape.height} mm (š × g × v)`
-            : `⌀ ${shape.diameter} × ${shape.height} mm`}
-        </dd>
-        {c && (
-          <>
-            <dt>Odmiki</dt>
-            <dd>
-              spredaj {c.front}, zadaj {c.back}, levo {c.left}, desno {c.right}, zgoraj {c.top} mm
-            </dd>
-          </>
-        )}
-      </dl>
-      <p className="muted small">
-        Mere so kopija tipa ob postavitvi. Spremeniš jih v katalogu in napravo postaviš znova.
-        Zunanji premer cevi na priključku vneseš tukaj (velja za to napravo v projektu).
-      </p>
-
-      <h3>Priključki ({type.ports.length})</h3>
+      <h3>Priključki</h3>
       {type.ports.length === 0 ? (
         <p className="muted small">Tip nima priključkov.</p>
       ) : (
@@ -121,27 +92,57 @@ export function EquipmentProperties({ equipment, systems }: Props) {
                   className="swatch"
                   style={{ background: system?.color ?? UNKNOWN_SYSTEM_COLOR }}
                 />
-                <span>
-                  <strong>{port.name}</strong> {port.size}
-                  <br />
-                  <span className="muted small">
-                    {system?.name ?? 'neznan sistem'} · ({port.position.x}, {port.position.y},{' '}
-                    {port.position.z}) · {port.direction.replace('-', '−')}
-                  </span>
-                  {port.outerDiameter === undefined && (
-                    <span className="error small"> Manjka zunanji premer cevi.</span>
-                  )}
+                <span className="port-name">
+                  {port.name}
+                  <span className="muted small">{system?.name ?? 'neznan sistem'}</span>
+                </span>
+                {port.outerDiameter !== undefined ? (
+                  <span className="port-size">⌀ {port.outerDiameter} mm</span>
+                ) : (
+                  // The catalogue has no pipe size for this connection: it cannot be
+                  // connected until the user enters one.
                   <NumberField
                     label={`Zunanji premer ${port.name}`}
-                    value={port.outerDiameter ?? null}
+                    value={null}
                     onCommit={(d) => apply((s) => setPortDiameter(s, equipment.id, port.id, d))}
                   />
-                </span>
+                )}
               </li>
             )
           })}
         </ul>
       )}
+      {missing > 0 && (
+        <p className="notice small" role="note">
+          {missing === 1 ? 'En priključek nima' : `${missing} priključkov nima`} premera cevi v
+          katalogu. Vpiši zunanji premer, sicer ga ni mogoče povezati.
+        </p>
+      )}
+
+      <details className="section">
+        <summary>Tip naprave</summary>
+        <dl className="facts">
+          <dt>Montaža</dt>
+          <dd>{type.mounting === 'wall' ? 'stenska' : 'talna'}</dd>
+          <dt>Mere</dt>
+          <dd>
+            {shape.kind === 'box'
+              ? `${shape.width} × ${shape.depth} × ${shape.height} mm`
+              : `⌀ ${shape.diameter} × ${shape.height} mm`}
+          </dd>
+          {c && (
+            <>
+              <dt>Odmiki</dt>
+              <dd>
+                spredaj {c.front}, zadaj {c.back}, levo {c.left}, desno {c.right}, zgoraj {c.top} mm
+              </dd>
+            </>
+          )}
+        </dl>
+        <p className="muted small">
+          Mere so kopija tipa ob postavitvi. Spremeniš jih v katalogu in napravo postaviš znova.
+        </p>
+      </details>
     </>
   )
 }

@@ -14,11 +14,11 @@ import { toSvgPoints } from './svgPoints'
 import { worldToScreen, type View } from './viewport'
 
 const COLORS = {
-  fill: '#e8eef7',
-  stroke: '#334155',
-  selected: '#2563eb',
-  conflict: '#dc2626',
-  clearance: '#b45309',
+  fill: 'var(--plan-body)',
+  stroke: 'var(--plan-body-line)',
+  selected: 'var(--plan-select)',
+  conflict: 'var(--plan-conflict)',
+  clearance: 'var(--plan-clearance)',
 }
 
 /** Length of the direction tick on horizontal ports (screen px). */
@@ -135,7 +135,7 @@ export function EquipmentShape({
                 cx={p.x}
                 cy={p.y}
                 r={4}
-                fill="#fff"
+                fill="var(--plan-paper)"
                 stroke={color}
                 strokeWidth={2}
                 strokeDasharray="2 2"
@@ -146,7 +146,7 @@ export function EquipmentShape({
                 cy={p.y}
                 r={state === 'target' || state === 'source' ? 6 : 4}
                 fill={color}
-                stroke="#fff"
+                stroke="var(--plan-paper)"
                 strokeWidth={1}
               />
             )}
