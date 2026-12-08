@@ -132,10 +132,6 @@ describe('Vitocal 250-A connection keys', () => {
         'viessmann-vitocal-250-a-idu-a:E:vitocal-250-a-dhw-coil-return:in',
         'viessmann-vitocell-100-v-cvwb-300:H_VWE:vitocal-250-a-dhw-coil-flow:in',
         'viessmann-vitocell-100-v-cvwb-300:H_RWE:vitocal-250-a-dhw-coil-return:out',
-        'viessmann-vitocell-100-w-cvwa-390:H_VWE:vitocal-250-a-dhw-coil-flow:in',
-        'viessmann-vitocell-100-w-cvwa-390:H_RWE:vitocal-250-a-dhw-coil-return:out',
-        'viessmann-vitocell-100-w-cvwa-500:H_VWE:vitocal-250-a-dhw-coil-flow:in',
-        'viessmann-vitocell-100-w-cvwa-500:H_RWE:vitocal-250-a-dhw-coil-return:out',
       ].sort(),
     )
   })
@@ -154,17 +150,6 @@ describe('Viessmann Vitocell cylinders', () => {
       ['H_RWE', 'return', 'DN32 (Ø42.4)', 42, '+y'],
       ['H_EK', 'cold', 'DN25 (Ø33.7)', 34, '+y'],
     ])
-    expect(type('viessmann-vitocell-100-e-svwa-200').ports.map((p) => p.id)).toEqual([
-      'H_VWE-1078',
-      'H_VWE-978',
-      'H_RWE-359',
-      'H_RWE-259',
-    ])
-    for (const id of ['viessmann-vitocell-100-w-cvwa-390', 'viessmann-vitocell-100-w-cvwa-500']) {
-      const ab = type(id).ports.filter((p) => p.id.startsWith('H_AB'))
-      expect(ab).toHaveLength(1)
-      expect(ab[0]!.position.z).toBeGreaterThan(572)
-    }
     expect(type('viessmann-vitocell-100-e-svpa-46')).toMatchObject({
       tagPrefix: 'BUF',
       mounting: 'wall',
@@ -176,12 +161,8 @@ describe('Viessmann Vitocell cylinders', () => {
     const keyed = PUBLIC_PRODUCTS.filter(
       (p) => p.type.id.includes('vitocell') && p.type.ports.some((port) => port.connectionKey),
     ).map((p) => p.type.id)
-    // SVWA 200 has two heights per nozzle (the user chooses), SVPA 46 is a buffer tank.
-    expect(keyed.sort()).toEqual([
-      'viessmann-vitocell-100-v-cvwb-300',
-      'viessmann-vitocell-100-w-cvwa-390',
-      'viessmann-vitocell-100-w-cvwa-500',
-    ])
+    // SVPA 46 is a buffer tank.
+    expect(keyed).toEqual(['viessmann-vitocell-100-v-cvwb-300'])
   })
 })
 
@@ -261,11 +242,9 @@ describe('simplified generic models', () => {
 describe('Reflex', () => {
   const reflex = PUBLIC_PRODUCTS.filter((p) => p.manufacturer === 'Reflex')
 
-  it('has the three products; N 35 stands on the floor', () => {
+  it('has the heating expansion vessel N 35, standing on the floor', () => {
     expect(reflex.map((p) => [p.type.id, p.type.tagPrefix, p.type.mounting])).toEqual([
       ['reflex-n-35-7208501', 'EV', 'floor'],
-      ['reflex-refix-dd-25-7380400', 'EV', 'wall'],
-      ['reflex-fillset-compact-twist-6811805', 'FS', 'wall'],
     ])
   })
 
@@ -276,31 +255,16 @@ describe('Reflex', () => {
     ])
     expect(ports).toEqual([
       ['reflex-n-35-7208501', [['A', 'return', { x: 202, y: 0, z: 130 }, '+x', 'R 3/4"']]],
-      ['reflex-refix-dd-25-7380400', [['A', 'cold', { x: 0, y: 0, z: 0 }, '-z', 'G 3/4"']]],
-      [
-        'reflex-fillset-compact-twist-6811805',
-        [
-          ['A', 'cold', { x: -87, y: 43, z: 111 }, '-x', 'R 1/2"'],
-          ['B', 'supply', { x: 87, y: 43, z: 111 }, '+x', 'R 1/2"'],
-        ],
-      ],
     ])
     expect(reflex.flatMap((p) => p.type.ports).some((q) => q.outerDiameter)).toBe(false)
   })
 
-  it('places the vessel models on their axis, not on the centre of the bounds', () => {
-    expect(reflex.map((p) => p.type.model?.anchor)).toEqual([
-      { x: 43.9, z: 46.4 },
-      { x: 43.9, z: 46.4 },
-      { x: 130.6, z: 89.4 },
-    ])
+  it('places the vessel model on its axis, not on the centre of the bounds', () => {
+    expect(reflex.map((p) => p.type.model?.anchor)).toEqual([{ x: 43.9, z: 46.4 }])
   })
 
-  it('vessels have the diameter of the product description and the height of the model', () => {
-    for (const [id, diameter] of [
-      ['reflex-n-35-7208501', 376],
-      ['reflex-refix-dd-25-7380400', 280],
-    ] as const) {
+  it('the vessel has the diameter of the product description and the height of the model', () => {
+    for (const [id, diameter] of [['reflex-n-35-7208501', 376]] as const) {
       const { shape, model } = reflex.find((p) => p.type.id === id)!.type
       if (shape.kind !== 'cylinder' || !model) throw new Error(id)
       expect(shape.diameter).toBe(diameter)
