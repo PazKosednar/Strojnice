@@ -73,8 +73,9 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   nikoli se ne preštevilči. Nova oznaka je `predpona-NN` s številko za najvišjo že
   uporabljeno (sproščene številke se ne uporabijo znova, dokler obstaja višja).
 - **Sistemi** so v `scene.settings.systems`. Začetni imajo stalne id-je (`supply`,
-  `return`, `dhw`, `cold`, od scene v10 še `drain` = odtok, ki ga migracija doda vsem
-  projektom), enake v vseh projektih, ker je katalog skupen vsem projektom.
+  `return`, `dhw`, `cold`, od scene v10 še `drain` = odtok, od v11 še `refrigerant-liquid`
+  in `refrigerant-gas` = kapljevinski in plinski vod hladiva split klime; migracija jih doda
+  vsem projektom), enake v vseh projektih, ker je katalog skupen vsem projektom.
   Priključek z neznanim sistemom se nariše sivo in sproži opozorilo.
 - **Snap na steno:** hrbet naprave se prisloni na lice stene (os ± debelina/2) na strani
   kazalca, rotacija se poravna s steno. Pri poševni steni se rotacija zaokroži na cele
@@ -92,7 +93,7 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
 - **Zunanja naprava** (`EquipmentType.outdoor`, scena v9) stoji zunaj stavbe (npr. zunanja
   enota TČ). Samodejno načrtovanje jo postavi ob zunanje lice stene; v prostoru sproži
   opozorilo `outdoorInside`.
-- **Verzija scene:** `SCENE_VERSION = 10`. Starejše scene nadgradi `core/sceneMigrations.ts`
+- **Verzija scene:** `SCENE_VERSION = 11`. Starejše scene nadgradi `core/sceneMigrations.ts`
   (klicano iz `parseScene`). Vsaka sprememba shranjene oblike dobi novo verzijo, korak
   migracije in test.
 - **Katalog** je tabela `equipment_types` (na uporabnika, RLS). `definition` se ob branju

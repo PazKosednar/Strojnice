@@ -10,7 +10,7 @@
  */
 
 /** Current scene schema version. Bump when the stored shape changes. */
-export const SCENE_VERSION = 10
+export const SCENE_VERSION = 11
 
 /** Length unit used throughout the scene. */
 export type SceneUnits = 'mm'
@@ -394,6 +394,27 @@ export const DRAIN_SYSTEM: SystemDef = {
 }
 
 /**
+ * Refrigerant lines of a split air conditioner (liquid and gas line between the indoor and
+ * the outdoor unit); added to every project in scene v11.
+ */
+export const REFRIGERANT_SYSTEMS: readonly SystemDef[] = [
+  {
+    id: 'refrigerant-liquid',
+    name: 'Hladivo – kapljevina',
+    color: '#9467bd',
+    lineStyle: 'solid',
+    insulationThickness: 0,
+  },
+  {
+    id: 'refrigerant-gas',
+    name: 'Hladivo – plin',
+    color: '#17becf',
+    lineStyle: 'dashed',
+    insulationThickness: 0,
+  },
+]
+
+/**
  * Starting values for a new project's settings. Chosen as editable defaults
  * (the user changes them per project); they are not normative values.
  */
@@ -433,6 +454,7 @@ export const INITIAL_SETTINGS: SceneSettings = {
       insulationThickness: 0,
     },
     DRAIN_SYSTEM,
+    ...REFRIGERANT_SYSTEMS,
   ],
   routingGrid: 50,
   portStraight: 100,

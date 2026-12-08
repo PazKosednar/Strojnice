@@ -1,0 +1,35 @@
+{
+  "generic": true,
+  "source": "Samsung service manual AR09TXFCAWKNEU (AR12TXFCAWK/EU): 820 x 299 x 215 mm; connection positions estimated",
+  "size_mm_w_d_h": [
+    820,
+    215,
+    299
+  ],
+  "ports": [
+    {
+      "id": "liquid",
+      "name": "kapljevinski vod (1/4\")",
+      "x": 410,
+      "y": 70,
+      "z": 45,
+      "direction": "+x"
+    },
+    {
+      "id": "gas",
+      "name": "plinski vod (3/8\")",
+      "x": 410,
+      "y": 30,
+      "z": 45,
+      "direction": "+x"
+    },
+    {
+      "id": "drain",
+      "name": "odvod kondenza",
+      "x": 380,
+      "y": 50,
+      "z": 0,
+      "direction": "-z"
+    }
+  ]
+}

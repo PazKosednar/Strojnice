@@ -39,7 +39,7 @@ describe('systemOps', () => {
       lineStyle: 'solid',
       insulationThickness: 0,
     })
-    expect(added.ok && added.scene.settings.systems).toHaveLength(6)
+    expect(added.ok && added.scene.settings.systems).toHaveLength(scene.settings.systems.length + 1)
     expect(
       addSystem(scene, {
         id: 'supply',
@@ -75,6 +75,8 @@ describe('systemOps', () => {
       'return',
       'cold',
       'drain',
+      'refrigerant-liquid',
+      'refrigerant-gas',
     ])
   })
 

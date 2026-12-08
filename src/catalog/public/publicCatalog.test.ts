@@ -189,7 +189,10 @@ describe('simplified generic models', () => {
       expect(product.type.mounting).toBe('wall')
       expect(product.type.name).toContain('(poenostavljen model, mere približne)')
     }
-    expect(PUBLIC_PRODUCTS.filter((p) => p.simplified)).toEqual(generic)
+    // Besides the generic fittings only the simplified Samsung air conditioner.
+    expect(PUBLIC_PRODUCTS.filter((p) => p.simplified && p.manufacturer !== 'Samsung')).toEqual(
+      generic,
+    )
   })
 
   it('have the ports of the port files with the given sizes and systems, no diameter', () => {
@@ -270,5 +273,47 @@ describe('Reflex', () => {
       expect(shape.diameter).toBe(diameter)
       expect(shape.height).toBe(modelDimensions(model.bounds, model.rotation).height)
     }
+  })
+})
+
+describe('Samsung Wind-Free Comfort 3.5 kW', () => {
+  const type = (id: string) => PUBLIC_PRODUCTS.find((p) => p.type.id === id)!.type
+  const idu = type('samsung-wind-free-comfort-ar12txfcawkneu')
+  const odu = type('samsung-wind-free-comfort-ar12txfcawkxeu')
+
+  it('has the casings of the service manual: indoor on the wall, outdoor outside', () => {
+    expect([idu.shape, idu.mounting, idu.outdoor]).toEqual([
+      { kind: 'box', width: 820, depth: 215, height: 299 },
+      'wall',
+      undefined,
+    ])
+    expect([odu.shape, odu.mounting, odu.outdoor]).toEqual([
+      { kind: 'box', width: 660, depth: 242, height: 475 },
+      'floor',
+      true,
+    ])
+  })
+
+  it('pairs the liquid line outdoor -> indoor and the gas line indoor -> outdoor', () => {
+    const keyed = (t: typeof idu) =>
+      t.ports
+        .filter((p) => p.connectionKey)
+        .map((p) => [p.systemId, p.connectionKey, p.flow, p.outerDiameter])
+    expect(keyed(idu)).toEqual([
+      ['refrigerant-liquid', 'samsung-ar12txfcawk-liquid', 'in', 6],
+      ['refrigerant-gas', 'samsung-ar12txfcawk-gas', 'out', 10],
+    ])
+    expect(keyed(odu)).toEqual([
+      ['refrigerant-liquid', 'samsung-ar12txfcawk-liquid', 'out', 6],
+      ['refrigerant-gas', 'samsung-ar12txfcawk-gas', 'in', 10],
+    ])
+  })
+
+  it('sends the condensate to the network (a drain terminal in the wall)', () => {
+    expect(idu.ports.find((p) => p.id === 'drain')).toMatchObject({
+      systemId: 'drain',
+      network: true,
+      direction: '-z',
+    })
   })
 })

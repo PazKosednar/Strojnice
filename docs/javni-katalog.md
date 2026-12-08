@@ -51,6 +51,10 @@ Sprememba izdelka ne spremeni že postavljenih naprav v projektih (te imajo svoj
 
 ## Licence modelov
 
+Modeli Samsung (`public/library/samsung/`) so poenostavljeni modeli iz
+`files/tools/samsung_models.py`: mere ohišij in premeri cevi so iz Samsungovega servisnega
+priročnika, položaji priključkov so ocena (preveri jih v navodilih za montažo).
+
 Modeli Viessmann in Reflex so s portalov proizvajalcev (Viessmann, Reflex BIM Library).
 **Pogoji uporabe še niso preverjeni**; preveri jih pred javno objavo aplikacije. Generični
 modeli (`public/library/generic/`) so poenostavljeni modeli, narejeni po tehničnih listih.

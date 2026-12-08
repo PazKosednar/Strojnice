@@ -1,6 +1,7 @@
 import { GENERIC_PRODUCTS } from './generic'
 import type { PublicProduct } from './product'
 import { REFLEX } from './reflex'
+import { SAMSUNG } from './samsung'
 import { VIESSMANN } from './viessmann'
 
 export type { PublicProduct } from './product'
@@ -12,6 +13,7 @@ export type { PublicProduct } from './product'
 export const PUBLIC_PRODUCTS: readonly PublicProduct[] = [
   ...VIESSMANN,
   ...REFLEX,
+  ...SAMSUNG,
   ...GENERIC_PRODUCTS,
 ]
 

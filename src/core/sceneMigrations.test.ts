@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { parseScene } from './parseScene'
-import { INITIAL_SETTINGS, SCENE_VERSION } from './scene'
+import { INITIAL_SETTINGS, REFRIGERANT_SYSTEMS, SCENE_VERSION } from './scene'
+
+/** Systems appended by later migrations (drain v10, refrigerant v11). */
+const ADDED = ['drain', ...REFRIGERANT_SYSTEMS.map((s) => s.id)]
 import { migrateScene } from './sceneMigrations'
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
@@ -126,26 +129,26 @@ describe('migrateScene v1 -> current', () => {
 describe('migrateScene v2 -> v3', () => {
   it('adds line styles, keeping names and colours the user edited', () => {
     const migrated = migrateScene(clone(v2Scene)) as { settings: { systems: unknown } }
-    // The drain system is appended by v9 -> v10 (tested below).
-    expect((migrated.settings.systems as { id: string }[]).filter((x) => x.id !== 'drain')).toEqual(
-      [
-        {
-          id: 'supply',
-          name: 'Ogrevanje',
-          color: '#aa0000',
-          lineStyle: 'solid',
-          insulationThickness: 0,
-        },
-        {
-          id: 'return',
-          name: 'Povratek',
-          color: '#1f77b4',
-          lineStyle: 'dashed',
-          insulationThickness: 0,
-        },
-        { id: 'gas', name: 'Plin', color: '#ffcc00', lineStyle: 'solid', insulationThickness: 0 },
-      ],
-    )
+    // Drain (v9 -> v10) and refrigerant systems (v10 -> v11) are appended (tested below).
+    expect(
+      (migrated.settings.systems as { id: string }[]).filter((x) => !ADDED.includes(x.id)),
+    ).toEqual([
+      {
+        id: 'supply',
+        name: 'Ogrevanje',
+        color: '#aa0000',
+        lineStyle: 'solid',
+        insulationThickness: 0,
+      },
+      {
+        id: 'return',
+        name: 'Povratek',
+        color: '#1f77b4',
+        lineStyle: 'dashed',
+        insulationThickness: 0,
+      },
+      { id: 'gas', name: 'Plin', color: '#ffcc00', lineStyle: 'solid', insulationThickness: 0 },
+    ])
   })
 
   it('adds routing settings and terminals, and keeps placed equipment unchanged', () => {
@@ -256,7 +259,7 @@ describe('migrateScene v4 -> v5', () => {
   it('adds insulation 0 to every system and empty obstacles, zones and rules', () => {
     const v5 = migrateScene(clone(v4Scene)) as Record<string, unknown> & typeof v4Scene
     expect(v5.version).toBe(SCENE_VERSION)
-    expect(v5.settings.systems.filter((x) => x.id !== 'drain')).toEqual(
+    expect(v5.settings.systems.filter((x) => !ADDED.includes(x.id))).toEqual(
       v4Scene.settings.systems.map((s) => ({ ...s, insulationThickness: 0 })),
     )
     expect(v5).toMatchObject({ obstacles: [], zones: [], rules: [] })
@@ -317,12 +320,37 @@ describe('migrateScene v9 -> v10', () => {
       settings: { ...v9.settings, systems: v9.settings.systems.filter((s) => s.id !== 'drain') },
     }
     const migrated = migrateScene(clone(without)) as typeof without
-    expect(migrated.version).toBe(10)
+    expect(migrated.version).toBe(SCENE_VERSION)
     expect(migrated.settings.systems.map((s) => s.id)).toEqual([
       ...without.settings.systems.map((s) => s.id),
       'drain',
     ])
     const again = migrateScene({ ...clone(migrated), version: 9 }) as typeof without
     expect(again.settings.systems.filter((s) => s.id === 'drain')).toHaveLength(1)
+  })
+})
+
+describe('migrateScene v10 -> v11', () => {
+  it('adds the refrigerant systems once, keeping the systems the user has', () => {
+    const current = migrateScene(clone(v4Scene)) as { settings: { systems: { id: string }[] } }
+    const ids = REFRIGERANT_SYSTEMS.map((s) => s.id)
+    const without = {
+      ...current,
+      version: 10,
+      settings: {
+        ...current.settings,
+        systems: current.settings.systems.filter((s) => !ids.includes(s.id)),
+      },
+    }
+    const migrated = migrateScene(clone(without)) as typeof without
+    expect(migrated.version).toBe(11)
+    expect(migrated.settings.systems.map((s) => s.id)).toEqual([
+      ...without.settings.systems.map((s) => s.id),
+      ...ids,
+    ])
+    const again = migrateScene({ ...clone(migrated), version: 10 }) as typeof without
+    expect(again.settings.systems.map((s) => s.id)).toEqual(
+      migrated.settings.systems.map((s) => s.id),
+    )
   })
 })

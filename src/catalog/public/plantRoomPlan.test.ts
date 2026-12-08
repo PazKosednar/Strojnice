@@ -155,4 +155,52 @@ describe('planning a plant room without input', () => {
     }
     expect(defects).toEqual([])
   }, 120_000)
+
+  it('plans a Samsung split air conditioner: refrigerant lines to the outdoor unit, drain to the wall', () => {
+    let scene = roomScene()
+    scene = unwrap(
+      addEquipment(scene, {
+        id: 'ac',
+        type: typeOf('samsung-wind-free-comfort-ar12txfcawkneu'),
+        position: { x: 1600, y: 900 },
+      }),
+    )
+    scene = unwrap(
+      addEquipment(scene, {
+        id: 'aco',
+        type: typeOf('samsung-wind-free-comfort-ar12txfcawkxeu'),
+        position: { x: 1600, y: 900 },
+      }),
+    )
+    // The drain hose diameter is not in the catalogue: a test value.
+    scene = unwrap(setPortDiameter(scene, 'ac', 'drain', 20))
+    const layout = layoutEquipment(scene)
+    expect(layout.notPlaced).toEqual([])
+    for (const e of layout.scene.equipment) {
+      expect([e.tag, insideWalls(layout.scene.walls, e.position)]).toEqual([
+        e.tag,
+        e.tag === 'AC-01',
+      ])
+    }
+
+    let n = 0
+    const plan = planConnections(layout.scene, () => `n${++n}`)
+    const pairs = plan.pairs.map((p) => `${label(plan.scene, p.from)} > ${label(plan.scene, p.to)}`)
+    expect(pairs.sort()).toEqual(
+      [
+        'ACO-01 / kapljevinski ventil (1/4") > AC-01 / kapljevinski vod (1/4")',
+        'AC-01 / plinski vod (3/8") > ACO-01 / plinski ventil (3/8")',
+        'AC-01 / odvod kondenza > IZ',
+      ].sort(),
+    )
+    const added = addChosenPipes(plan.scene, plan.pairs, () => `p${++n}`)
+    if (!added.ok) throw new Error(added.error)
+    const routed = untimedRouteAll(added.scene, added.ids ?? [])
+    expect(routed.results.filter((r) => !r.outcome.ok)).toEqual([])
+    // The two refrigerant lines leave the room through the wall.
+    for (const pipe of routed.scene.pipes.filter((p) => p.systemId.startsWith('refrigerant'))) {
+      const outside = pipe.route.some((p) => !insideWalls(routed.scene.walls, p))
+      expect(outside).toBe(true)
+    }
+  }, 120_000)
 })

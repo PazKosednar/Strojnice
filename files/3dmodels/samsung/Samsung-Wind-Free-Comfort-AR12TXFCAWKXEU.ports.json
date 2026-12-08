@@ -1,0 +1,27 @@
+{
+  "generic": true,
+  "source": "Samsung service manual AR09TXFCAWKNEU (AR12TXFCAWK/EU): 660 x 475 x 242 mm; valve positions estimated",
+  "size_mm_w_d_h": [
+    660,
+    242,
+    475
+  ],
+  "ports": [
+    {
+      "id": "liquid",
+      "name": "kapljevinski ventil (1/4\")",
+      "x": 330,
+      "y": -61,
+      "z": 120,
+      "direction": "+x"
+    },
+    {
+      "id": "gas",
+      "name": "plinski ventil (3/8\")",
+      "x": 330,
+      "y": -61,
+      "z": 60,
+      "direction": "+x"
+    }
+  ]
+}

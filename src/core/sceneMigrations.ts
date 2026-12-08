@@ -1,4 +1,4 @@
-import { DRAIN_SYSTEM, initialSettings, SCENE_VERSION } from './scene'
+import { DRAIN_SYSTEM, initialSettings, REFRIGERANT_SYSTEMS, SCENE_VERSION } from './scene'
 
 type Obj = Record<string, unknown>
 
@@ -27,12 +27,10 @@ function v1ToV2(scene: Obj): Obj {
 }
 
 /** Line styles of the four initial systems (v2 systems had none). */
-const INITIAL_LINE_STYLES: Record<string, string> = {
-  supply: 'solid',
-  return: 'dashed',
-  dhw: 'dashdot',
-  cold: 'solid',
-}
+/** Line style of every initial system (a phase-0 scene gets all of them in v1 -> v2). */
+const INITIAL_LINE_STYLES: Record<string, string> = Object.fromEntries(
+  initialSettings().systems.map((system) => [system.id, system.lineStyle]),
+)
 
 /**
  * v2 -> v3 (phase 3): systems gain a line style, settings gain the routing values, the
@@ -139,6 +137,20 @@ function v9ToV10(scene: Obj): Obj {
   return { ...scene, version: 10, settings: { ...settings, systems } }
 }
 
+/**
+ * v10 -> v11: projects gain the refrigerant systems (liquid and gas line of a split air
+ * conditioner), each only when they have no system with its id.
+ */
+function v10ToV11(scene: Obj): Obj {
+  const settings = isObj(scene.settings) ? scene.settings : null
+  if (!settings || !Array.isArray(settings.systems)) return { ...scene, version: 11 }
+  const systems: unknown[] = [...settings.systems]
+  for (const system of REFRIGERANT_SYSTEMS) {
+    if (!systems.some((s) => isObj(s) && s.id === system.id)) systems.push({ ...system })
+  }
+  return { ...scene, version: 11, settings: { ...settings, systems } }
+}
+
 const MIGRATIONS: Record<number, (scene: Obj) => Obj> = {
   1: v1ToV2,
   2: v2ToV3,
@@ -149,6 +161,7 @@ const MIGRATIONS: Record<number, (scene: Obj) => Obj> = {
   7: v7ToV8,
   8: v8ToV9,
   9: v9ToV10,
+  10: v10ToV11,
 }
 
 /**
