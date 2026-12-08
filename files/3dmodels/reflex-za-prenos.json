@@ -1,0 +1,11 @@
+{
+  "opomba": "Reflex BIM Library (bim.reflex-winkelmann.com). GLB s stiskanjem Draco. Prenos iz delovnega okolja zahteva dovoljeno domeno s3.saas.bimstreamer.com.",
+  "modeli": [
+    {"ime": "Reflex-N-35-bela", "artNr": "7208501", "opis": "Reflex N 35, raztezna posoda za ogrevanje, 4/1,5 bar, R 3/4, premer 376 mm, uporabni volumen 31,5 l",
+     "glb": "https://s3.saas.bimstreamer.com/bim-reflex-production/assets/01a118fa-e22e-761a-91a7-bc9aa0c8c097.glb"},
+    {"ime": "Refix-DD-25-bela", "artNr": "7380400", "opis": "Refix DD 25, pretočna raztezna posoda za pitno vodo, 10/4 bar, G 3/4, premer 280 mm, uporabni volumen 18,7 l",
+     "glb": "https://s3.saas.bimstreamer.com/bim-reflex-production/assets/01a118ef-11d1-7033-95ae-9a5314b806f0.glb"},
+    {"ime": "Reflex-Fillset-Compact-Twist", "artNr": "6811805", "opis": "Fillset Compact Twist, polnilna skupina iz vodovodnega omrežja",
+     "glb": "https://s3.saas.bimstreamer.com/bim-reflex-production/assets/01a118c9-9c1f-754d-af96-5e310ddd0e90.glb"}
+  ]
+}

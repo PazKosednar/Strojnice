@@ -1,0 +1,35 @@
+{
+  "generic": true,
+  "source": "Caleffi 5261, tehnični list 01019/23 EN (3/4\": C29, D38, E98.5, F122); razlaga črk nepotrjena",
+  "size_mm_w_d_h": [
+    98,
+    69,
+    122
+  ],
+  "ports": [
+    {
+      "id": "in",
+      "name": "hladna voda iz omrežja",
+      "x": -49,
+      "y": 16,
+      "z": 61,
+      "direction": "-x"
+    },
+    {
+      "id": "out",
+      "name": "do hranilnika STV",
+      "x": 49,
+      "y": 16,
+      "z": 61,
+      "direction": "+x"
+    },
+    {
+      "id": "drain",
+      "name": "odtok v lijak (1\")",
+      "x": 0,
+      "y": 16,
+      "z": 0,
+      "direction": "-z"
+    }
+  ]
+}

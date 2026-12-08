@@ -1,0 +1,27 @@
+{
+  "generic": true,
+  "source": "Grundfos COMFORT 15-14 BXA PM GB 99164488, list izdelka (L1 140 mm, G 1); ostale mere ocena iz nenaznačenih vrednosti risbe",
+  "size_mm_w_d_h": [
+    140,
+    80,
+    121
+  ],
+  "ports": [
+    {
+      "id": "in",
+      "name": "vstop",
+      "x": -70,
+      "y": 0,
+      "z": 17,
+      "direction": "-x"
+    },
+    {
+      "id": "out",
+      "name": "izstop",
+      "x": 70,
+      "y": 0,
+      "z": 17,
+      "direction": "+x"
+    }
+  ]
+}

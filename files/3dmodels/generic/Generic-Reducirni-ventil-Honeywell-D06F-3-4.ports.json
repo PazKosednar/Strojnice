@@ -1,0 +1,27 @@
+{
+  "generic": true,
+  "source": "Resideo D06F, Product Specification Sheet EN0H-1002GE23 R0119 (3/4\": L160, I90, H89, h58, D54)",
+  "size_mm_w_d_h": [
+    160,
+    54,
+    147
+  ],
+  "ports": [
+    {
+      "id": "in",
+      "name": "vstop",
+      "x": -80,
+      "y": 0,
+      "z": 58,
+      "direction": "-x"
+    },
+    {
+      "id": "out",
+      "name": "izstop",
+      "x": 80,
+      "y": 0,
+      "z": 58,
+      "direction": "+x"
+    }
+  ]
+}

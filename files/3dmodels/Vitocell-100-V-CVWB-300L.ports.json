@@ -1,0 +1,72 @@
+{
+  "bounds_mm": {
+    "min": [
+      -340,
+      0,
+      -355
+    ],
+    "max": [
+      340,
+      1687,
+      359
+    ]
+  },
+  "size_mm_w_d_h": [
+    680,
+    714,
+    1687
+  ],
+  "triangles": 1204,
+  "ports": [
+    {
+      "label": "H_AB",
+      "flow": "RL",
+      "DN": 25,
+      "diameter": 33.7,
+      "x": 0,
+      "y": 355,
+      "z": 1607,
+      "direction": "+y"
+    },
+    {
+      "label": "H_EZ",
+      "flow": "VL",
+      "DN": 20,
+      "diameter": 26.9,
+      "x": 0,
+      "y": 355,
+      "z": 1143,
+      "direction": "+y"
+    },
+    {
+      "label": "H_VWE",
+      "flow": "VL",
+      "DN": 32,
+      "diameter": 42.4,
+      "x": 0,
+      "y": 355,
+      "z": 974,
+      "direction": "+y"
+    },
+    {
+      "label": "H_RWE",
+      "flow": "RL",
+      "DN": 32,
+      "diameter": 42.4,
+      "x": 0,
+      "y": 355,
+      "z": 266,
+      "direction": "+y"
+    },
+    {
+      "label": "H_EK",
+      "flow": "VL",
+      "DN": 25,
+      "diameter": 33.7,
+      "x": 0,
+      "y": 355,
+      "z": 83,
+      "direction": "+y"
+    }
+  ]
+}

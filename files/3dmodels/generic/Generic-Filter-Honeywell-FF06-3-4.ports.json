@@ -1,0 +1,27 @@
+{
+  "generic": true,
+  "source": "Resideo FF06, Product Specification Sheet EN0H-1115GE23 R0420 (3/4\": L158, I90, h180); head 60 mm and bowl Ø70 estimated",
+  "size_mm_w_d_h": [
+    158,
+    70,
+    210
+  ],
+  "ports": [
+    {
+      "id": "in",
+      "name": "vstop",
+      "x": -79,
+      "y": 0,
+      "z": 180,
+      "direction": "-x"
+    },
+    {
+      "id": "out",
+      "name": "izstop",
+      "x": 79,
+      "y": 0,
+      "z": 180,
+      "direction": "+x"
+    }
+  ]
+}

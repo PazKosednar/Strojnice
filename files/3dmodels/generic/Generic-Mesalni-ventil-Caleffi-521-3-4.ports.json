@@ -1,0 +1,35 @@
+{
+  "generic": true,
+  "source": "Caleffi 521, tehnični list 01050/26 EN (3/4\": B71.5, C143, D156.5, E91, F65.5); razlaga črk in razporeditev priključkov nepotrjena",
+  "size_mm_w_d_h": [
+    143,
+    92,
+    156
+  ],
+  "ports": [
+    {
+      "id": "hot",
+      "name": "topla voda (vstop)",
+      "x": -72,
+      "y": 22,
+      "z": 40,
+      "direction": "-x"
+    },
+    {
+      "id": "cold",
+      "name": "hladna voda (vstop)",
+      "x": 72,
+      "y": 22,
+      "z": 40,
+      "direction": "+x"
+    },
+    {
+      "id": "mix",
+      "name": "mešana voda (izstop)",
+      "x": 0,
+      "y": 22,
+      "z": 156,
+      "direction": "+z"
+    }
+  ]
+}

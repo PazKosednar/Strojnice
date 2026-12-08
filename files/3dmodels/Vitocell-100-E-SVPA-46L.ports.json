@@ -1,0 +1,42 @@
+{
+  "bounds_mm": {
+    "min": [
+      -225,
+      0,
+      -181
+    ],
+    "max": [
+      225,
+      924,
+      200
+    ]
+  },
+  "size_mm_w_d_h": [
+    450,
+    381,
+    924
+  ],
+  "triangles": 620,
+  "ports": [
+    {
+      "label": "H_RWE",
+      "flow": "RL",
+      "DN": 32,
+      "diameter": 42.4,
+      "x": -70,
+      "y": 0,
+      "z": 0,
+      "direction": "-z"
+    },
+    {
+      "label": "H_VWE",
+      "flow": "VL",
+      "DN": 32,
+      "diameter": 42.4,
+      "x": 70,
+      "y": 0,
+      "z": 0,
+      "direction": "-z"
+    }
+  ]
+}
