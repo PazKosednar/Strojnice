@@ -241,6 +241,40 @@ describe('routePipe', () => {
     for (const y of long) expect(y).toBeLessThanOrEqual(150)
   })
 
+  it('enters a downward port of wall equipment from below, never around the equipment', () => {
+    const radiator: EquipmentType = {
+      ...unit,
+      id: 'radiator',
+      shape: { kind: 'box', width: 1000, depth: 100, height: 600 },
+      mounting: 'wall',
+      ports: unit.ports.map((p) => ({
+        ...p,
+        position: { x: p.position.x * 4.6, y: 0, z: 0 },
+        direction: '-z',
+      })),
+    }
+    // The radiator hangs low on the bottom wall; the other unit stands high on the same wall.
+    const [scene, pipe] = connect(
+      sceneWith(
+        [
+          { id: 'rad', type: radiator, x: 900, y: 150, rotation: 180, elevation: 300 },
+          { id: 'b', x: 2600, y: 250, rotation: 180, elevation: 1200 },
+        ],
+        50,
+      ),
+      'p',
+      port('b', 'ret'),
+      port('rad', 'ret'),
+    )
+    const result = expectOk(routePipe(scene, pipe))
+    const margin = scene.settings.pipeSpacing + 300
+    // Nowhere above the port height within the radiator's span (plus the margin).
+    const over = samples(result.route).filter(
+      (p) => p.x > 400 - margin && p.x < 1400 + margin && p.z > 300,
+    )
+    expect(over).toEqual([])
+  })
+
   it('crosses a wall to reach equipment outside the room and reports the penetration', () => {
     const [scene, pipe] = connect(
       sceneWith([

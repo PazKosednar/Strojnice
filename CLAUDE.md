@@ -191,6 +191,10 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   `RouteOutcome`) nižja vsaj za eno koleno; rip-up and
   reroute (`ripUpRounds`, `batchBudgetMs` v `ROUTING_LIMITS`). Uporablja ga tudi samodejno
   ponovno speljevanje. Ročne cevi se ne spremenijo.
+- **Priključek navzdol na stenski napravi** (radiator, notranja enota): cev pride od spodaj.
+  Nad priključkom, v tlorisu naprave, povečanem za `belowEntryMargin` + razmik, je cev
+  `belowEntryFactor`-krat dražja (ne prepoved, da je pot v polni strojnici še mogoča); pod
+  njim ne velja kazen za tla. Speljevanje v steni (podometno) še ni podprto.
 - **Priključek navzdol tik nad tlemi:** navpični raven odsek se konča pri tleh (os en polmer
   nad tlemi), pod takim priključkom je lastna naprava za to cev prehodna.
 - **Predogled** »Samodejno poveži in spelji« (`stores/autoConnectStore.ts`) je ločen od scene;

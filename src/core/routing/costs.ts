@@ -30,6 +30,14 @@ export const ROUTING_COSTS = {
    */
   shortLegDiameters: 2,
   shortLegPenalty: 600,
+  /**
+   * A downward port of wall-mounted equipment (a radiator, a wall unit) is fed from below:
+   * above the port, within the equipment's plan outline grown by `belowEntryMargin` plus the
+   * pipe spacing (mm), its pipe costs `belowEntryFactor` more per mm, so it does not go
+   * around the equipment unless there is no other way (a full plant room).
+   */
+  belowEntryMargin: 300,
+  belowEntryFactor: 20,
   /** Cost of entering a wall body (one wall penetration). */
   wallCrossing: 3000,
   /** Cost factor per mm of pipe inside a wall body (discourages running inside walls). */

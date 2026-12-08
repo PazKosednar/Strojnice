@@ -1,5 +1,5 @@
-import { footprintSize } from '../equipmentGeometry'
-import { endGeometry, resolveEnd } from '../pipeEnds'
+import { equipmentFootprint, footprintSize, portWorld } from '../equipmentGeometry'
+import { endGeometry, resolveEnd, type ResolvedEnd } from '../pipeEnds'
 import { effectiveRadius } from '../pipeSize'
 import { segmentDistance } from '../rules/geometry'
 import type { Pipe, Point3, RoutePoint, Scene } from '../scene'
@@ -115,6 +115,49 @@ function runBox(stub: Stub, diameter: number): Box {
   return { lo, hi }
 }
 
+/**
+ * At a downward port of wall-mounted equipment the pipe comes from below: over the
+ * equipment's plan outline grown by `margin`, the space above the port is expensive and the
+ * space below it (down to the floor) is the way in, free of the floor penalty.
+ */
+function belowEntryBoxes(
+  ends: readonly (ResolvedEnd | null)[],
+  margin: number,
+): { above: Box[]; below: Box[] } {
+  const boxes = belowEntryPlans(ends, margin)
+  return {
+    above: boxes.map(({ lo, hi }) => ({ lo, hi })),
+    below: boxes.map(({ lo, hi }) => ({
+      lo: { ...lo, z: -Infinity },
+      hi: { ...hi, z: lo.z },
+    })),
+  }
+}
+
+function belowEntryPlans(ends: readonly (ResolvedEnd | null)[], margin: number): Box[] {
+  return ends.flatMap((end) => {
+    if (end?.kind !== 'port' || end.equipment.type.mounting !== 'wall') return []
+    const { position, direction } = portWorld(end.equipment, end.port)
+    if (direction.z > -0.5) return []
+    const f = equipmentFootprint(end.equipment)
+    const points =
+      f.kind === 'polygon'
+        ? f.points
+        : [
+            { x: f.center.x - f.radius, y: f.center.y - f.radius },
+            { x: f.center.x + f.radius, y: f.center.y + f.radius },
+          ]
+    const xs = points.map((p) => p.x)
+    const ys = points.map((p) => p.y)
+    return [
+      {
+        lo: { x: Math.min(...xs) - margin, y: Math.min(...ys) - margin, z: position.z },
+        hi: { x: Math.max(...xs) + margin, y: Math.max(...ys) + margin, z: Infinity },
+      },
+    ]
+  })
+}
+
 /** True when the axis-parallel edge a-b passes through the inside of the box. */
 function edgeInBox(a: Point3, b: Point3, box: Box): boolean {
   return AXES.every((k) => {
@@ -146,6 +189,10 @@ interface SearchInput {
   minLeg: number
   /** The pipe's own fixed straight runs, as boxes the rest of the route stays out of. */
   ownRuns: readonly Box[]
+  /** Space above downward ports of wall equipment; costs `belowEntryFactor` per mm. */
+  aboveEntry: readonly Box[]
+  /** Space below them: the way in, without the floor penalty. */
+  belowEntry: readonly Box[]
   costs: RoutingCosts
   limits: RoutingLimits
   now: () => number
@@ -334,8 +381,23 @@ function search(input: SearchInput): SearchResult {
         if (field.wallCrossing === 'penalized') cost += costs.softCrossingPenalty
       }
       if (field.inClearance(mid)) cost += length * costs.clearanceFactor
+      if (input.aboveEntry.length > 0) {
+        const from = { x: ux, y: uy, z: uz }
+        const to = { x: vx, y: vy, z: vz }
+        if (input.aboveEntry.some((box) => edgeInBox(from, to, box))) {
+          cost += length * costs.belowEntryFactor
+        }
+      }
       // Not along the floor: horizontal runs low down cost more (except the end edges).
-      if (d < 4 && uz < costs.floorRunHeight && !isEnd(ux, uy, uz) && !isEnd(vx, vy, vz)) {
+      if (
+        d < 4 &&
+        uz < costs.floorRunHeight &&
+        !isEnd(ux, uy, uz) &&
+        !isEnd(vx, vy, vz) &&
+        !input.belowEntry.some((box) =>
+          edgeInBox({ x: ux, y: uy, z: uz }, { x: vx, y: vy, z: vz }, box),
+        )
+      ) {
         cost += length * costs.floorRunFactor
       }
       const soft = ruled + field.softViolations(mid)
@@ -429,6 +491,7 @@ export function routePipe(scene: Scene, pipe: Pipe, options: RouteOptions = {}):
   )
   if (!grid) return { ok: false, reason: 'tooLarge' }
 
+  const entry = belowEntryBoxes([from, to], costs.belowEntryMargin + scene.settings.pipeSpacing)
   const result = search({
     grid,
     field,
@@ -441,6 +504,8 @@ export function routePipe(scene: Scene, pipe: Pipe, options: RouteOptions = {}):
     goalArriveDir: opposite(b.dir),
     minLeg: costs.shortLegDiameters * pipe.outerDiameter,
     ownRuns: [a, b].map((stub) => runBox(stub, 2 * effectiveRadius(scene, pipe))),
+    aboveEntry: entry.above,
+    belowEntry: entry.below,
     costs,
     limits,
     now,
