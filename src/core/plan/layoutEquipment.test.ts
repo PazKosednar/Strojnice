@@ -5,7 +5,11 @@ import { addOpening } from '../openingOps'
 import { addPipe, setPipeRoute, setPipeMode } from '../pipeOps'
 import type { EquipmentType, Port, Scene } from '../scene'
 import type { SceneResult } from '../sceneResult'
-import { sceneWarnings } from '../sceneWarnings'
+import { bodiesCollide, type Body } from '../collisions'
+import { endGeometry, resolveEnd } from '../pipeEnds'
+import { addTerminal } from '../terminalOps'
+import { wallDirection } from '../wallGeometry'
+import { equipmentBody, sceneWarnings } from '../sceneWarnings'
 import { roomScene } from '../testFixtures'
 import { layoutEquipment } from './layoutEquipment'
 import { PLAN_COSTS } from './planCosts'
@@ -250,6 +254,64 @@ describe('layoutEquipment', () => {
     const result = layoutEquipment(scene)
     expect(result.moved.length).toBeGreaterThan(0)
     expect(result.scene.pipes[0]!.route).toEqual([])
+  })
+
+  it('keeps the straight run of an existing wall terminal free', () => {
+    const item = box('x', 600, 400)
+    const first = layoutEquipment(place(roomScene(), 'x', item)).scene.equipment[0]!
+    // A terminal on the wall right behind the place the item takes without it.
+    const near = [...roomScene().walls]
+      .map((w) => {
+        const d = wallDirection(w)
+        const along = (first.position.x - w.start.x) * d.x + (first.position.y - w.start.y) * d.y
+        const across = Math.abs(
+          (first.position.x - w.start.x) * d.y - (first.position.y - w.start.y) * d.x,
+        )
+        return { w, along, across }
+      })
+      .sort((a, b) => a.across - b.across)[0]!
+    const scene = unwrap(
+      addTerminal(place(roomScene(), 'x', item), {
+        id: 'iz',
+        wallId: near.w.id,
+        offset: Math.round(near.along),
+        height: 500,
+        systemId: 'cold',
+        outerDiameter: 22,
+      }),
+    )
+    const result = layoutEquipment(scene)
+    expect(result.notPlaced).toEqual([])
+    const placed = result.scene.equipment[0]!
+    const end = resolveEnd(result.scene, { kind: 'terminal', terminalId: 'iz' })!
+    const geometry = endGeometry(result.scene, end, { x: 1600, y: 900, z: 500 })!
+    const reach = near.w.thickness / 2 + scene.settings.portStraight
+    const tip = {
+      x: geometry.point.x + geometry.direction.x * reach,
+      y: geometry.point.y + geometry.direction.y * reach,
+    }
+    const [x0, x1] = [
+      Math.min(geometry.point.x, tip.x) - 11,
+      Math.max(geometry.point.x, tip.x) + 11,
+    ]
+    const [y0, y1] = [
+      Math.min(geometry.point.y, tip.y) - 11,
+      Math.max(geometry.point.y, tip.y) + 11,
+    ]
+    const run: Body = {
+      footprint: {
+        kind: 'polygon',
+        points: [
+          { x: x0, y: y0 },
+          { x: x1, y: y0 },
+          { x: x1, y: y1 },
+          { x: x0, y: y1 },
+        ],
+      },
+      z0: 489,
+      z1: 511,
+    }
+    expect(bodiesCollide(equipmentBody(placed), run)).toBe(false)
   })
 
   it('reports what does not fit and leaves it where it was', () => {

@@ -109,7 +109,7 @@ function stubsOf(e: Equipment, portStraight: number): Stub[] {
 }
 
 /** Box around the straight run of a port, widened by its radius plus `extra`. */
-function stubBody(stub: Stub, extra: number): Body {
+function stubBody(stub: Pick<Stub, 'start' | 'point' | 'radius'>, extra: number): Body {
   const r = stub.radius + extra
   const x0 = Math.min(stub.start.x, stub.point.x) - r
   const x1 = Math.max(stub.start.x, stub.point.x) + r
@@ -128,6 +128,30 @@ function stubBody(stub: Stub, extra: number): Body {
     z0: Math.min(stub.start.z, stub.point.z) - r,
     z1: Math.max(stub.start.z, stub.point.z) + r,
   }
+}
+
+/**
+ * Straight runs out of the wall terminals already in the scene: from the wall axis
+ * perpendicular into the room (on every side of the wall that lies inside the room), as
+ * long as a port's straight run, as wide as the pipe. No equipment may stand in them.
+ */
+function terminalRuns(scene: Scene): Body[] {
+  const runs: Body[] = []
+  for (const t of scene.terminals) {
+    const wall = scene.walls.find((w) => w.id === t.wallId)
+    if (!wall) continue
+    const d = wallDirection(wall)
+    const p = { x: wall.start.x + d.x * t.offset, y: wall.start.y + d.y * t.offset }
+    const reach = wall.thickness / 2 + scene.settings.portStraight + t.outerDiameter / 2
+    for (const side of [1, -1]) {
+      const n = { x: -d.y * side, y: d.x * side }
+      const point = { x: p.x + n.x * reach, y: p.y + n.y * reach, z: t.height }
+      if (!insideWalls(scene.walls, point)) continue
+      const stub = { start: { ...p, z: t.height }, point, radius: t.outerDiameter / 2 }
+      runs.push(stubBody(stub, 0))
+    }
+  }
+  return runs
 }
 
 /** The body grown by `gap` on every side (for the free space between items). */
@@ -255,6 +279,8 @@ interface World {
   stubs: Stub[]
   /** Straight runs of the standing items (without spacing). */
   stubBodies: Body[]
+  /** Straight runs of the wall terminals already in the scene (without spacing). */
+  terminalRuns: Body[]
 }
 
 function stand(world: World, e: Equipment, portStraight: number) {
@@ -293,6 +319,13 @@ function fits(scene: Scene, world: World, e: Equipment, costs: PlanCosts): boole
     if (otherStubs.some((o) => bodiesCollide(wide, o))) return false
   }
   if (world.stubs.some((st) => bodiesCollide(stubBody(st, spacing), body))) return false
+  // Wall terminals keep their straight run free, like ports.
+  const spaced = grown(body, spacing)
+  if (world.terminalRuns.some((run) => bodiesCollide(spaced, run))) return false
+  for (const stub of stubsOf(e, scene.settings.portStraight)) {
+    const wide = stubBody(stub, spacing)
+    if (world.terminalRuns.some((run) => bodiesCollide(wide, run))) return false
+  }
   return true
 }
 
@@ -449,6 +482,7 @@ export function layoutEquipment(
     zones: [],
     stubs: [],
     stubBodies: [],
+    terminalRuns: terminalRuns(scene),
   }
   for (const e of fixed) stand(world, e, scene.settings.portStraight)
 

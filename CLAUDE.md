@@ -214,7 +214,7 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   ohrani svoj odmik; stenske s hrbtom na steno in sredino na
   `wallMountCenter`, talne tudi obrnjene, da priključki gledajo v prostor. Dovoljeno samo
   brez trkov, z odmiki, razmikom `itemGap`, prostimi vrati in okni in prostim ravnim
-  odsekom vsakega priključka; izbere se najkrajša ocenjena povezava do že postavljenih,
+  odsekom vsakega priključka in vsakega obstoječega izhoda v steni; izbere se najkrajša ocenjena povezava do že postavljenih,
   nato mesto dlje od stene z vrati (`doorWeight`: vhod ostane prost).
   Stenske naprave brez višine montaže smejo viseti tudi višje ali nižje (`wallHeightSteps`,
   kazen `heightShiftWeight`). Z znanimi pari (`options.pairs`) šteje razdalja samo do
