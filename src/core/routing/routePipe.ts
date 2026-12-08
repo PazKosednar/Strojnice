@@ -137,6 +137,11 @@ interface SearchInput {
   /** True when the edge runs alongside a companion route at its distance. */
   alongside: (a: Point3, b: Point3) => boolean
   hasCompanions: boolean
+  /**
+   * Beside a companion the wall lane is wider by this (mm): the partner keeps to the wall,
+   * this pipe keeps to the partner.
+   */
+  companionLane: number
   /** A leg between two elbows shorter than this (mm) is penalised. */
   minLeg: number
   /** The pipe's own fixed straight runs, as boxes the rest of the route stays out of. */
@@ -171,6 +176,8 @@ function alongsideTest(
         continue
       }
       const [p, q] = (['x', 'y', 'z'] as const).filter((k) => k !== axis)
+      // Side by side or one above the other: in line in one of the two cross directions.
+      if (a[p!] !== run.a[p!] && a[q!] !== run.a[q!]) continue
       const apart = Math.hypot(a[p!] - run.a[p!], a[q!] - run.a[q!])
       if (apart >= run.distance && apart < run.distance + step) return true
     }
@@ -311,14 +318,13 @@ function search(input: SearchInput): SearchResult {
       if (ruled < 0) continue
 
       const length = Math.abs(vx - ux) + Math.abs(vy - uy) + Math.abs(vz - uz)
-      const near = Math.min(wallDistance(jx, jy), costs.wallDistanceCap) / costs.wallDistanceCap
+      const beside =
+        input.hasCompanions && input.alongside({ x: ux, y: uy, z: uz }, { x: vx, y: vy, z: vz })
+      const lane = costs.wallLane + (beside ? input.companionLane : 0)
+      const away = Math.max(wallDistance(jx, jy) - lane, 0)
+      const near = Math.min(away, costs.wallDistanceCap) / costs.wallDistanceCap
       let cost = length * (1 + costs.wallDistanceWeight * near)
-      if (
-        input.hasCompanions &&
-        input.alongside({ x: ux, y: uy, z: uz }, { x: vx, y: vy, z: vz })
-      ) {
-        cost *= costs.parallelFactor
-      }
+      if (beside) cost *= costs.parallelFactor
       const zone = field.zoneAt(mid)
       if (zone === 'avoid') cost *= costs.avoidZoneFactor
       else if (zone === 'preferred') cost *= costs.preferredZoneFactor
@@ -427,6 +433,7 @@ export function routePipe(scene: Scene, pipe: Pipe, options: RouteOptions = {}):
     grid,
     field,
     hasCompanions: companions.length > 0,
+    companionLane: Math.max(0, ...companions.map((c) => c.distance + grid.step)),
     alongside: alongsideTest(companions, grid.step),
     start: a.end,
     startDir: a.dir,

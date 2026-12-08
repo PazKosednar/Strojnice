@@ -113,8 +113,15 @@ describe('routing with obstacles, zones and rules', () => {
   it('keeps out of obstacles (with spacing) and forbidden zones', () => {
     const [plain, pipe] = connect(twoUnits(), port('a', 'c'), port('b', 'c'))
     const straight = expectOk(routePipe(plain, pipe)).route
-    // Without anything in the way the pipe runs through the middle of the room.
-    const forbidden = zone({})
+    // The zone sits on the middle of the longest horizontal leg of the free route.
+    const legs = straight.slice(1).map((q, i) => [straight[i]!, q] as const)
+    const [a, b] = legs
+      .filter(([p, q]) => p.z === q.z)
+      .sort(
+        ([p, q], [r, s]) =>
+          Math.abs(s.x - r.x) + Math.abs(s.y - r.y) - (Math.abs(q.x - p.x) + Math.abs(q.y - p.y)),
+      )[0]!
+    const forbidden = zone({ center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } })
     expect(samples(straight).some((p) => inside(p, forbidden))).toBe(true)
 
     const withZone = unwrap(addZone(plain, forbidden))

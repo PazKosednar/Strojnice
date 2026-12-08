@@ -169,8 +169,11 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
 - Sprememba ovir, con, pravil ali nastavitev znova spelje vse samodejne cevi.
 - Uteži so v `ROUTING_COSTS` (`avoidZoneFactor`, `preferredZoneFactor`, `softRuleFactor`,
   `softCrossingPenalty`, `parallelFactor`, `floorRunHeight`/`floorRunFactor`: vodoravni
-  odseki pri tleh so dražji, zato cevi tečejo ob stenah); so nastavitve aplikacije, ne
-  predpisi.
+  odseki pri tleh so dražji, zato cevi tečejo ob stenah; `wallLane`/`wallDistanceWeight`/
+  `wallDistanceCap`: cev v pasu ob licu stene je brez doplačila, dlje od stene je dražja,
+  ob paru kroga je pas širši za razmik do para; tla ostanejo dražja od oddaljenosti od
+  stene); so nastavitve aplikacije, ne predpisi. Vzporedno s parom pomeni drug ob drugem
+  ali drug nad drugim, ne diagonalno.
 - **Tok priključka** (`Port.flow: 'out' | 'in'`, scena v8) je lahko vnesen tudi brez ključa:
   pove, ali medij iz naprave izstopa ali vanjo vstopa (pari so vedno ven → noter). Pri
   Vitocell je iz `.ports.json` (VL = noter, RL = ven), pri generičnih iz imen priključkov.

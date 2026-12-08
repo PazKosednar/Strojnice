@@ -206,6 +206,41 @@ describe('routePipe', () => {
     expect(Math.max(...ys)).toBeLessThanOrEqual(700)
   })
 
+  it('runs long horizontal legs close against the wall, not in front of the equipment', () => {
+    // Shallow wall units (like radiators) hang on the bottom wall, ports facing down.
+    const radiator: EquipmentType = {
+      ...unit,
+      id: 'radiator',
+      shape: { kind: 'box', width: 400, depth: 200, height: 500 },
+      mounting: 'wall',
+      ports: unit.ports.map((p) => ({
+        ...p,
+        position: { ...p.position, y: 0, z: 0 },
+        direction: '-z',
+      })),
+    }
+    const [scene, pipe] = connect(
+      sceneWith(
+        [
+          { id: 'a', type: radiator, x: 500, y: 200, rotation: 180, elevation: 600 },
+          { id: 'b', type: radiator, x: 2700, y: 200, rotation: 180, elevation: 600 },
+        ],
+        50,
+      ),
+      'p',
+      port('a', 'ret'),
+      port('b', 'ret'),
+    )
+    const result = expectOk(routePipe(scene, pipe))
+    // The wall face is at y = 100; the ports are 100 mm in front of it.
+    const long = result.route.slice(1).flatMap((p, i) => {
+      const a = result.route[i]!
+      return a.z === p.z && Math.abs(p.x - a.x) > 1000 ? [p.y] : []
+    })
+    expect(long.length).toBeGreaterThan(0)
+    for (const y of long) expect(y).toBeLessThanOrEqual(150)
+  })
+
   it('crosses a wall to reach equipment outside the room and reports the penetration', () => {
     const [scene, pipe] = connect(
       sceneWith([

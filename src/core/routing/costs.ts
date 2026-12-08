@@ -8,16 +8,18 @@ export const ROUTING_COSTS = {
   bend: 300,
   /**
    * Distance-from-wall weight: each mm of pipe costs 1 + weight × min(distance to the
-   * nearest wall face, cap) / cap. Pipes therefore prefer to run along walls.
+   * nearest wall face − wallLane, cap) / cap (nothing within the lane). Pipes therefore run
+   * close against the walls; a run in front of equipment is worth a few extra bends.
    */
-  wallDistanceWeight: 1,
-  wallDistanceCap: 600,
+  wallLane: 60,
+  wallDistanceWeight: 3,
+  wallDistanceCap: 300,
   /**
    * Horizontal runs with the axis lower than this (mm) cost `floorRunFactor` more per mm, so
    * pipes leave the floor right after their connection and run along the walls instead.
    */
   floorRunHeight: 250,
-  floorRunFactor: 3,
+  floorRunFactor: 6,
   /**
    * A straight leg between two elbows shorter than `shortLegDiameters` × the outer diameter
    * has no room for both elbows (two tight bends back to back need about one diameter each)
