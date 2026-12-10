@@ -9,7 +9,7 @@ Source of the casing dimensions and pipe sizes: Samsung service manual AR09TXFCA
   outdoor unit net size 660 x 475 x 242 mm (W x H x D), 23 kg;
   liquid / gas SVC valve 6.35 / 9.52 mm.
 Connection POSITIONS are not in that document: they are ESTIMATES for the picture and for
-routing (indoor: pipes leave the right side at the back, near the bottom; drain hose down at
+routing (indoor: pipes leave the back on the right, near the bottom, straight into the wall; drain hose down at
 the bottom right; outdoor: service valves on the right side, low, near the front). Check
 them on the installation manual and correct them.
 """
@@ -25,18 +25,18 @@ ODU_W, ODU_H, ODU_D = 660, 475, 242
 
 MODELS = {}
 
-# Indoor unit: casing, air outlet strip on the front bottom, pipe sockets on the right side.
+# Indoor unit: casing, air outlet strip on the front bottom, pipe sockets on the back (into the wall).
 MODELS["Samsung-Wind-Free-Comfort-AR12TXFCAWKNEU"] = dict(
     parts=[
         box((0, 0, IDU_H / 2), (IDU_W, IDU_D, IDU_H), WHITE),
         box((0, -IDU_D / 2 + 30, 25), (IDU_W - 120, 60, 10), DARK),
-        cyl('x', (IDU_W / 2 - 10, 70, 45), 6.35 / 2 + 2, 20, COPPER),
-        cyl('x', (IDU_W / 2 - 10, 30, 45), 9.52 / 2 + 2, 20, COPPER),
+        cyl('y', (350, IDU_D / 2 - 10, 45), 6.35 / 2 + 2, 20, COPPER),
+        cyl('y', (310, IDU_D / 2 - 10, 45), 9.52 / 2 + 2, 20, COPPER),
         cyl('z', (IDU_W / 2 - 30, 50, 10), 10, 20, GREY),
     ],
     ports=[
-        ("liquid", "kapljevinski vod (1/4\")", IDU_W / 2, 70, 45, "+x"),
-        ("gas", "plinski vod (3/8\")", IDU_W / 2, 30, 45, "+x"),
+        ("liquid", "kapljevinski vod (1/4\")", 350, IDU_D / 2, 45, "+y"),
+        ("gas", "plinski vod (3/8\")", 310, IDU_D / 2, 45, "+y"),
         ("drain", "odvod kondenza", IDU_W / 2 - 30, 50, 0, "-z"),
     ],
     source="Samsung service manual AR09TXFCAWKNEU (AR12TXFCAWK/EU): 820 x 299 x 215 mm; connection positions estimated",

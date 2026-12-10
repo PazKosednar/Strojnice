@@ -8,6 +8,7 @@ import {
   normalizeRotation,
   portWorld,
   rotationTrig,
+  throughWallPort,
 } from '../equipmentGeometry'
 import { planBoxCorners } from '../planBox'
 import type { ChosenPair } from '../connect/proposeConnections'
@@ -310,11 +311,13 @@ function fits(scene: Scene, world: World, e: Equipment, costs: PlanCosts): boole
   const spacing = scene.settings.pipeSpacing
   const otherStubs = world.stubBodies
   for (const stub of stubsOf(e, scene.settings.portStraight)) {
-    if (insideWalls(scene.walls, stub.point) === outdoor) return false
+    // A port on the back of wall equipment goes into the wall it hangs on.
+    const intoWall = throughWallPort(e.type, stub.port)
+    if (!intoWall && insideWalls(scene.walls, stub.point) === outdoor) return false
     if (stub.point.z > wallHeight) return false
     const run = stubBody(stub, 0)
     const wide = stubBody(stub, spacing)
-    if (walls.some((w) => bodiesCollide(run, w))) return false
+    if (!intoWall && walls.some((w) => bodiesCollide(run, w))) return false
     if (others.some((o) => bodiesCollide(wide, o))) return false
     if (otherStubs.some((o) => bodiesCollide(wide, o))) return false
   }

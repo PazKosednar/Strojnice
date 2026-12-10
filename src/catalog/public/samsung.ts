@@ -8,6 +8,8 @@ import type { PublicProduct } from './product'
  * unit 660 x 475 x 242 mm, liquid / gas valve 6.35 / 9.52 mm (outer diameters rounded to
  * whole mm as the scene requires). Connection positions are NOT in that document: they are
  * estimates (the type name says "mere približne"); service clearances are not entered.
+ * The refrigerant lines leave the indoor unit at the back, straight into the wall behind it
+ * (the usual installation: through the wall, then along its outside to the outdoor unit).
  * Drain hose outer diameter 20 mm was given by the user (the documentation has none).
  *
  * Connection keys are the application's proposal for one split system, in the cooling
@@ -29,8 +31,8 @@ export const SAMSUNG: readonly PublicProduct[] = [
           id: 'liquid',
           name: 'kapljevinski vod (1/4")',
           systemId: 'refrigerant-liquid',
-          position: { x: 410, y: 70, z: 45 },
-          direction: '+x',
+          position: { x: 350, y: 107, z: 45 },
+          direction: '+y',
           size: '6,35 mm (1/4")',
           outerDiameter: 6,
           connectionKey: 'samsung-ar12txfcawk-liquid',
@@ -40,8 +42,8 @@ export const SAMSUNG: readonly PublicProduct[] = [
           id: 'gas',
           name: 'plinski vod (3/8")',
           systemId: 'refrigerant-gas',
-          position: { x: 410, y: 30, z: 45 },
-          direction: '+x',
+          position: { x: 310, y: 107, z: 45 },
+          direction: '+y',
           size: '9,52 mm (3/8")',
           outerDiameter: 10,
           connectionKey: 'samsung-ar12txfcawk-gas',

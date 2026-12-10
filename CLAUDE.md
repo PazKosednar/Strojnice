@@ -200,6 +200,9 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   Nad priključkom, v tlorisu naprave, povečanem za `belowEntryMargin` + razmik, je cev
   `belowEntryFactor`-krat dražja (ne prepoved, da je pot v polni strojnici še mogoča); pod
   njim ne velja kazen za tla. Speljevanje v steni (podometno) še ni podprto.
+- **Priključek na hrbtu stenske naprave** (lokalno `+y`, `throughWallPort`): cev gre
+  naravnost v steno za napravo in skozi njo (npr. cevi hladiva notranje enote klime, nato po
+  zunanji strani stene do zunanje enote). Razporeditev zato tak raven odsek dovoli v steni.
 - **Priključek navzdol tik nad tlemi:** navpični raven odsek se konča pri tleh (os en polmer
   nad tlemi), pod takim priključkom je lastna naprava za to cev prehodna.
 - **Predogled** »Samodejno poveži in spelji« (`stores/autoConnectStore.ts`) je ločen od scene;

@@ -104,6 +104,15 @@ export function portWorld(
   }
 }
 
+/**
+ * A port on the back (local +y) of wall-mounted equipment leads into the wall the equipment
+ * hangs on: its pipe goes straight through that wall (e.g. the refrigerant lines of a split
+ * air conditioner, out to the outdoor unit).
+ */
+export function throughWallPort(type: Pick<EquipmentType, 'mounting'>, port: Port): boolean {
+  return type.mounting === 'wall' && port.direction === '+y'
+}
+
 /** True when the plan point lies inside (or on the edge of) the footprint. */
 export function footprintContains(footprint: Footprint, point: Point): boolean {
   if (footprint.kind === 'circle') {

@@ -6,6 +6,7 @@ import { setPortDiameter } from '../../core/pipeOps'
 import { layoutEquipment } from '../../core/plan/layoutEquipment'
 import { insideWalls } from '../../core/plan/roomInterior'
 import { planConnections } from '../../core/plan/planConnections'
+import { wallCrossings } from '../../core/routing/routeGeometry'
 import { untimedRouteAll } from '../../core/routing/untimed'
 import type { EquipmentType, PipeEnd, Scene } from '../../core/scene'
 import type { SceneResult } from '../../core/sceneResult'
@@ -195,10 +196,16 @@ describe('planning a plant room without input', () => {
     if (!added.ok) throw new Error(added.error)
     const routed = untimedRouteAll(added.scene, added.ids ?? [])
     expect(routed.results.filter((r) => !r.outcome.ok)).toEqual([])
-    // The two refrigerant lines leave the room through the wall.
+    // The two refrigerant lines go straight from the back of the indoor unit through the wall
+    // behind it, then outside to the outdoor unit: one penetration, behind the indoor unit.
+    const ac = routed.scene.equipment.find((e) => e.id === 'ac')!
     for (const pipe of routed.scene.pipes.filter((p) => p.systemId.startsWith('refrigerant'))) {
-      const outside = pipe.route.some((p) => !insideWalls(routed.scene.walls, p))
-      expect(outside).toBe(true)
+      const crossings = wallCrossings(routed.scene, pipe.route)
+      expect(crossings).toHaveLength(1)
+      const at = crossings[0]!.point
+      expect(Math.hypot(at.x - ac.position.x, at.y - ac.position.y)).toBeLessThan(500)
+      const inRoom = pipe.route.filter((p) => insideWalls(routed.scene.walls, p))
+      expect(inRoom.length).toBeLessThanOrEqual(1)
     }
   }, 120_000)
 })
