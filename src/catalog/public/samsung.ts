@@ -8,7 +8,7 @@ import type { PublicProduct } from './product'
  * unit 660 x 475 x 242 mm, liquid / gas valve 6.35 / 9.52 mm (outer diameters rounded to
  * whole mm as the scene requires). Connection positions are NOT in that document: they are
  * estimates (the type name says "mere približne"); service clearances are not entered.
- * The drain hose has no outer diameter (only "ID 16" on a retailer sheet): the user enters it.
+ * Drain hose outer diameter 20 mm was given by the user (the documentation has none).
  *
  * Connection keys are the application's proposal for one split system, in the cooling
  * direction: liquid line outdoor unit (out) -> indoor unit (in), gas line indoor unit (out)
@@ -53,7 +53,8 @@ export const SAMSUNG: readonly PublicProduct[] = [
           systemId: 'drain',
           position: { x: 380, y: 50, z: 0 },
           direction: '-z',
-          size: 'cev ID 16 mm',
+          size: 'cev kondenza 20 mm',
+          outerDiameter: 20,
           flow: 'out',
           network: true,
         },

@@ -172,8 +172,6 @@ describe('planning a plant room without input', () => {
         position: { x: 1600, y: 900 },
       }),
     )
-    // The drain hose diameter is not in the catalogue: a test value.
-    scene = unwrap(setPortDiameter(scene, 'ac', 'drain', 20))
     const layout = layoutEquipment(scene)
     expect(layout.notPlaced).toEqual([])
     for (const e of layout.scene.equipment) {

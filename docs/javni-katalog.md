@@ -53,7 +53,8 @@ Sprememba izdelka ne spremeni že postavljenih naprav v projektih (te imajo svoj
 
 Modeli Samsung (`public/library/samsung/`) so poenostavljeni modeli iz
 `files/tools/samsung_models.py`: mere ohišij in premeri cevi so iz Samsungovega servisnega
-priročnika, položaji priključkov so ocena (preveri jih v navodilih za montažo).
+priročnika, položaji priključkov so ocena (preveri jih v navodilih za montažo). Zunanji
+premer cevi kondenza (20 mm) je vnesel uporabnik.
 
 Modeli Viessmann in Reflex so s portalov proizvajalcev (Viessmann, Reflex BIM Library).
 **Pogoji uporabe še niso preverjeni**; preveri jih pred javno objavo aplikacije. Generični

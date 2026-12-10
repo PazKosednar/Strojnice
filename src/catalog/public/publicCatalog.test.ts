@@ -314,6 +314,7 @@ describe('Samsung Wind-Free Comfort 3.5 kW', () => {
       systemId: 'drain',
       network: true,
       direction: '-z',
+      outerDiameter: 20,
     })
   })
 })
