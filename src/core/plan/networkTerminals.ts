@@ -4,7 +4,14 @@ import { endGeometry, resolveEnd } from '../pipeEnds'
 import { insulationOf } from '../pipeSize'
 import { axisDir, DIRS } from '../routing/stubs'
 import { segmentDistance } from '../rules/geometry'
-import type { IdFactory, Point, Point3, Scene, Wall } from '../scene'
+import {
+  DRAIN_SYSTEM,
+  type IdFactory,
+  type Point,
+  type Point3,
+  type Scene,
+  type Wall,
+} from '../scene'
 import { addTerminal } from '../terminalOps'
 import { wallDirection, wallLength } from '../wallGeometry'
 import { PLAN_COSTS, type PlanCosts } from './planCosts'
@@ -84,7 +91,15 @@ function spotFree(
 }
 
 /** Best place for a terminal serving the port at `p` (leaving in direction `dir`). */
-function bestSpot(scene: Scene, p: Point3, dir: Point3, r: number, costs: PlanCosts): Spot | null {
+function bestSpot(
+  scene: Scene,
+  p: Point3,
+  dir: Point3,
+  r: number,
+  costs: PlanCosts,
+  /** A drain flows down: the terminal goes no higher than the end of the port's run. */
+  drain: boolean,
+): Spot | null {
   const thickest = Math.max(0, ...scene.walls.map((w) => w.thickness))
   const margin = thickest / 2 + r + scene.settings.pipeSpacing
   const straight = DIRS[axisDir(dir)]!
@@ -98,10 +113,12 @@ function bestSpot(scene: Scene, p: Point3, dir: Point3, r: number, costs: PlanCo
     const length = wallLength(wall)
     const lo = Math.ceil(margin)
     const hi = Math.floor(length - margin)
-    const top = wall.height - costs.terminalMinHeight - r
+    const wallTop = wall.height - costs.terminalMinHeight - r
+    const top = drain ? Math.min(wallTop, Math.floor(portRun.b.z)) : wallTop
     const bottom = costs.terminalMinHeight + r
     if (lo > hi || bottom > top) continue
-    const height = Math.round(Math.min(Math.max(p.z, bottom), top))
+    const wanted = drain ? portRun.b.z : p.z
+    const height = Math.round(Math.min(Math.max(wanted, bottom), top))
     const d = wallDirection(wall)
     const raw = (p.x - wall.start.x) * d.x + (p.y - wall.start.y) * d.y
     const step = costs.terminalStep
@@ -144,7 +161,8 @@ export function addNetworkTerminals(
     const geometry = resolved ? endGeometry(next, resolved) : null
     if (!geometry) continue
     const r = radiusOf(next, end.systemId, end.diameter)
-    const spot = bestSpot(next, geometry.point, geometry.direction, r, costs)
+    const drain = end.systemId === DRAIN_SYSTEM.id && end.flow !== 'in'
+    const spot = bestSpot(next, geometry.point, geometry.direction, r, costs, drain)
     const id = spot ? newId() : null
     const added =
       spot && id

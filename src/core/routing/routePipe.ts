@@ -2,7 +2,7 @@ import { equipmentFootprint, footprintSize, portWorld } from '../equipmentGeomet
 import { endGeometry, resolveEnd, type ResolvedEnd } from '../pipeEnds'
 import { effectiveRadius } from '../pipeSize'
 import { segmentDistance } from '../rules/geometry'
-import type { Pipe, Point3, RoutePoint, Scene } from '../scene'
+import { DRAIN_SYSTEM, type Pipe, type Point3, type RoutePoint, type Scene } from '../scene'
 import { wallExtensions, wallOutline } from '../wallJoins'
 import { ROUTING_COSTS, ROUTING_LIMITS, type RoutingCosts, type RoutingLimits } from './costs'
 import { buildGrid, coordIndex, nodeCoords, nodeIndex, type Bounds3, type Grid } from './grid'
@@ -26,6 +26,8 @@ export type RouteFailure =
   | 'timeout'
   /** The scene is too large even for the coarsest grid. */
   | 'tooLarge'
+  /** A drain would have to rise: its outlet end lies higher than its inlet end. */
+  | 'drainUphill'
 
 export type RouteOutcome =
   | {
@@ -158,6 +160,17 @@ function belowEntryPlans(ends: readonly (ResolvedEnd | null)[], margin: number):
   })
 }
 
+/**
+ * Gravity direction of a drain pipe: 'forward' when the water runs from `from` to `to`,
+ * 'backward' when the inlet is `to` (a port the water leaves is the inlet of the drain, a
+ * port it enters the outlet). Null for pipes of other systems.
+ */
+function drainFlow(pipe: Pipe, from: ResolvedEnd, to: ResolvedEnd): 'forward' | 'backward' | null {
+  if (pipe.systemId !== DRAIN_SYSTEM.id) return null
+  const flowOf = (end: ResolvedEnd) => (end.kind === 'port' ? end.port.flow : undefined)
+  return flowOf(from) === 'in' || flowOf(to) === 'out' ? 'backward' : 'forward'
+}
+
 /** True when the axis-parallel edge a-b passes through the inside of the box. */
 function edgeInBox(a: Point3, b: Point3, box: Box): boolean {
   return AXES.every((k) => {
@@ -193,6 +206,8 @@ interface SearchInput {
   aboveEntry: readonly Box[]
   /** Space below them: the way in, without the floor penalty. */
   belowEntry: readonly Box[]
+  /** Direction (index into DIRS) the route never takes: up, for a drain. */
+  forbiddenDir: number | null
   costs: RoutingCosts
   limits: RoutingLimits
   now: () => number
@@ -328,7 +343,7 @@ function search(input: SearchInput): SearchResult {
     const uInWall = (uFlags & 4) !== 0
 
     for (let d = 0; d < 6; d++) {
-      if (d === opposite(dir)) continue
+      if (d === opposite(dir) || d === input.forbiddenDir) continue
       const turning = d !== dir
       // A wall is passed straight through: no elbow inside its body.
       if (turning && uInWall) continue
@@ -472,6 +487,14 @@ export function routePipe(scene: Scene, pipe: Pipe, options: RouteOptions = {}):
     { a: b.point, b: b.end, index: 0 },
   ).distance
   if (apart < 2 * effectiveRadius(scene, pipe)) return { ok: false, reason: 'goalBlocked' }
+  // A drain flows by gravity: from its inlet end to its outlet end the route never rises.
+  const downhill = drainFlow(pipe, from, to)
+  if (downhill) {
+    const [inlet, outlet] = downhill === 'forward' ? [a, b] : [b, a]
+    const falls =
+      inlet.end.z <= inlet.point.z && outlet.point.z <= outlet.end.z && outlet.end.z <= inlet.end.z
+    if (!falls) return { ok: false, reason: 'drainUphill' }
+  }
 
   // Planes exactly at the spacing from the circuit partner, so the pipe can run beside it
   // at a constant distance whatever the grid step is.
@@ -506,6 +529,8 @@ export function routePipe(scene: Scene, pipe: Pipe, options: RouteOptions = {}):
     ownRuns: [a, b].map((stub) => runBox(stub, 2 * effectiveRadius(scene, pipe))),
     aboveEntry: entry.above,
     belowEntry: entry.below,
+    // The search runs from `a` to `b`: forward it never goes up, backward never down.
+    forbiddenDir: downhill === 'forward' ? 4 : downhill === 'backward' ? 5 : null,
     costs,
     limits,
     now,

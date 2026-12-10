@@ -275,6 +275,57 @@ describe('routePipe', () => {
     expect(over).toEqual([])
   })
 
+  describe('drain', () => {
+    const drainUnit: EquipmentType = {
+      ...unit,
+      id: 'drain-unit',
+      ports: [
+        {
+          id: 'drain',
+          name: 'Odtok',
+          systemId: 'drain',
+          position: { x: 0, y: -150, z: 250 },
+          direction: '-y',
+          size: '',
+          outerDiameter: 20,
+          flow: 'out',
+        },
+      ],
+    }
+    const drainScene = (terminalHeight: number) =>
+      unwrap(
+        addTerminal(sceneWith([{ id: 'u', type: drainUnit, x: 1000, y: 1300, elevation: 1000 }]), {
+          id: 't',
+          wallId: 'w2',
+          offset: 900,
+          height: terminalHeight,
+          systemId: 'drain',
+          outerDiameter: 20,
+        }),
+      )
+    const terminal: PipeEnd = { kind: 'terminal', terminalId: 't' }
+    const rises = (route: readonly Point3[]) => route.some((p, i) => i > 0 && p.z > route[i - 1]!.z)
+
+    it('never rises from the port the water leaves to the outlet', () => {
+      for (const [from, to] of [
+        [port('u', 'drain'), terminal],
+        [terminal, port('u', 'drain')],
+      ] as const) {
+        const [scene, pipe] = connect(drainScene(300), 'p', from, to)
+        const route = expectOk(routePipe(scene, pipe)).route
+        const water = from.kind === 'port' ? route : [...route].reverse()
+        expect(water[0]!.z).toBe(1250)
+        expect(water[water.length - 1]!.z).toBe(300)
+        expect(rises(water)).toBe(false)
+      }
+    })
+
+    it('refuses a drain whose outlet is higher than the port', () => {
+      const [scene, pipe] = connect(drainScene(1500), 'p', port('u', 'drain'), terminal)
+      expect(routePipe(scene, pipe)).toEqual({ ok: false, reason: 'drainUphill' })
+    })
+  })
+
   it('crosses a wall to reach equipment outside the room and reports the penetration', () => {
     const [scene, pipe] = connect(
       sceneWith([

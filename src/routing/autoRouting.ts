@@ -70,6 +70,8 @@ export function routeErrorMessage(scene: Scene, pipe: Pipe, reason: RouteFailure
       return `Prostor je prevelik za samodejno speljevanje (tudi z mrežo ${ROUTING_LIMITS.maxGridStep} mm).`
     case 'missingEnd':
       return 'Konec cevi ne obstaja več.'
+    case 'drainUphill':
+      return `Odtok med ${label(pipe.from)} in ${label(pipe.to)} bi moral iti navzgor: iztok mora biti nižje od priključka, iz katerega voda odteka.`
   }
 }
 

@@ -122,6 +122,10 @@ TypeScript je zaklenjen na `~6.0`, ker typescript-eslint še ne podpira TS 7.
   dvema kolenoma, krajši od `shortLegDiameters` × zunanji premer, stane `shortLegPenalty`
   (namenoma manj kot tri kolena, sicer bi cev delala zanke); majhen zamik med priključkoma, ki
   nista v liniji, zato ostane kratek odsek.
+- **Odtok** (sistem `drain`) teče s težnostjo: od priključka, iz katerega voda izteka (tok
+  `out`), do iztoka trasa nikoli ne gre navzgor (vodoravno sme; padca aplikacija ne modelira).
+  Če je iztok višje od konca ravnega odseka priključka, je napaka `drainUphill`. Izhod v steni
+  za odtok se postavi največ na višino konca ravnega odseka priključka.
 - **Preboji sten** se ne shranjujejo: vedno se izračunajo iz trase (`wallCrossings`).
 - **Izbira v 3D:** klik (ne konec vlečenja) izbere napravo ali cev; ob vsaki izbiri (tudi v
   2D) kamera gladko pride do elementa (`core/focus3d.ts`, `view3d/CameraRig.tsx`), kroženje in
