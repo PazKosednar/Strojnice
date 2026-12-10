@@ -311,7 +311,13 @@ function search(input: SearchInput): SearchResult {
     (x === sx && y === sy && z === sz) || (x === gx && y === gy && z === gz)
 
   const startState = startNode * 6 + input.startDir
-  g[startState] = 0
+  // A route that starts inside a wall (a port into the wall behind its equipment) crosses
+  // that wall too: it pays the crossing like a route that enters it, so that both directions
+  // of the same pipe cost the same.
+  const startInWall = (nodeFlags(startNode, input.start) & 4) !== 0
+  g[startState] = startInWall
+    ? costs.wallCrossing + (field.wallCrossing === 'penalized' ? costs.softCrossingPenalty : 0)
+    : 0
   // The straight run out of the connection is fixed by the project; it is never "too short".
   run[startState] = Infinity
   heap.push(h(input.start.x, input.start.y, input.start.z), startState)

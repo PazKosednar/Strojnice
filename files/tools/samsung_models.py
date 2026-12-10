@@ -9,8 +9,8 @@ Source of the casing dimensions and pipe sizes: Samsung service manual AR09TXFCA
   outdoor unit net size 660 x 475 x 242 mm (W x H x D), 23 kg;
   liquid / gas SVC valve 6.35 / 9.52 mm.
 Connection POSITIONS are not in that document: they are ESTIMATES for the picture and for
-routing (indoor: pipes leave the back on the right, near the bottom, straight into the wall; drain hose down at
-the bottom right; outdoor: service valves on the right side, low, near the front). Check
+routing (indoor: pipes leave the back on the right, liquid above gas, straight into the wall; drain hose down at
+the bottom right; outdoor: service valves on the right side, low, at the back, liquid above gas). Check
 them on the installation manual and correct them.
 """
 import json, os, sys
@@ -30,28 +30,28 @@ MODELS["Samsung-Wind-Free-Comfort-AR12TXFCAWKNEU"] = dict(
     parts=[
         box((0, 0, IDU_H / 2), (IDU_W, IDU_D, IDU_H), WHITE),
         box((0, -IDU_D / 2 + 30, 25), (IDU_W - 120, 60, 10), DARK),
-        cyl('y', (350, IDU_D / 2 - 10, 45), 6.35 / 2 + 2, 20, COPPER),
-        cyl('y', (310, IDU_D / 2 - 10, 45), 9.52 / 2 + 2, 20, COPPER),
+        cyl('y', (330, IDU_D / 2 - 10, 105), 6.35 / 2 + 2, 20, COPPER),
+        cyl('y', (330, IDU_D / 2 - 10, 45), 9.52 / 2 + 2, 20, COPPER),
         cyl('z', (IDU_W / 2 - 30, 50, 10), 10, 20, GREY),
     ],
     ports=[
-        ("liquid", "kapljevinski vod (1/4\")", 350, IDU_D / 2, 45, "+y"),
-        ("gas", "plinski vod (3/8\")", 310, IDU_D / 2, 45, "+y"),
+        ("liquid", "kapljevinski vod (1/4\")", 330, IDU_D / 2, 105, "+y"),
+        ("gas", "plinski vod (3/8\")", 330, IDU_D / 2, 45, "+y"),
         ("drain", "odvod kondenza", IDU_W / 2 - 30, 50, 0, "-z"),
     ],
     source="Samsung service manual AR09TXFCAWKNEU (AR12TXFCAWK/EU): 820 x 299 x 215 mm; connection positions estimated",
 )
 
-# Outdoor unit: casing, fan grille on the front (left part), service valves on the right side.
+# Outdoor unit: casing, fan grille on the front (left part), service valves on the right side at the back.
 MODELS["Samsung-Wind-Free-Comfort-AR12TXFCAWKXEU"] = dict(
     parts=[
         box((0, 0, ODU_H / 2), (ODU_W, ODU_D, ODU_H), WHITE),
         cyl('y', (-70, -ODU_D / 2 + 1, ODU_H / 2), 180, 2, DARK),
-        box((ODU_W / 2 - 15, -ODU_D / 2 + 60, 90), (30, 60, 120), GREY),
+        box((ODU_W / 2 - 15, ODU_D / 2 - 60, 90), (30, 60, 120), GREY),
     ],
     ports=[
-        ("liquid", "kapljevinski ventil (1/4\")", ODU_W / 2, -ODU_D / 2 + 60, 120, "+x"),
-        ("gas", "plinski ventil (3/8\")", ODU_W / 2, -ODU_D / 2 + 60, 60, "+x"),
+        ("liquid", "kapljevinski ventil (1/4\")", ODU_W / 2, ODU_D / 2 - 60, 120, "+x"),
+        ("gas", "plinski ventil (3/8\")", ODU_W / 2, ODU_D / 2 - 60, 60, "+x"),
     ],
     source="Samsung service manual AR09TXFCAWKNEU (AR12TXFCAWK/EU): 660 x 475 x 242 mm; valve positions estimated",
 )

@@ -54,8 +54,9 @@ Sprememba izdelka ne spremeni že postavljenih naprav v projektih (te imajo svoj
 Modeli Samsung (`public/library/samsung/`) so poenostavljeni modeli iz
 `files/tools/samsung_models.py`: mere ohišij in premeri cevi so iz Samsungovega servisnega
 priročnika, položaji priključkov so ocena (preveri jih v navodilih za montažo). Cevi
-hladiva izstopijo iz hrbta notranje enote naravnost v steno. Zunanji
-premer cevi kondenza (20 mm) je vnesel uporabnik.
+hladiva izstopijo iz hrbta notranje enote naravnost v steno; priključka sta na obeh enotah
+drug nad drugim (kapljevina zgoraj), ventila zunanje enote zadaj ob steni, zato tečeta cevi
+kot en snop. Zunanji premer cevi kondenza (20 mm) je vnesel uporabnik.
 
 Modeli Viessmann in Reflex so s portalov proizvajalcev (Viessmann, Reflex BIM Library).
 **Pogoji uporabe še niso preverjeni**; preveri jih pred javno objavo aplikacije. Generični

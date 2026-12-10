@@ -10,6 +10,8 @@ import type { PublicProduct } from './product'
  * estimates (the type name says "mere približne"); service clearances are not entered.
  * The refrigerant lines leave the indoor unit at the back, straight into the wall behind it
  * (the usual installation: through the wall, then along its outside to the outdoor unit).
+ * On both units the liquid line sits above the gas line, and the outdoor unit's valves are
+ * at the back (towards the wall), so the two lines run together as one bundle.
  * Drain hose outer diameter 20 mm was given by the user (the documentation has none).
  *
  * Connection keys are the application's proposal for one split system, in the cooling
@@ -31,7 +33,7 @@ export const SAMSUNG: readonly PublicProduct[] = [
           id: 'liquid',
           name: 'kapljevinski vod (1/4")',
           systemId: 'refrigerant-liquid',
-          position: { x: 350, y: 107, z: 45 },
+          position: { x: 330, y: 107, z: 105 },
           direction: '+y',
           size: '6,35 mm (1/4")',
           outerDiameter: 6,
@@ -42,7 +44,7 @@ export const SAMSUNG: readonly PublicProduct[] = [
           id: 'gas',
           name: 'plinski vod (3/8")',
           systemId: 'refrigerant-gas',
-          position: { x: 310, y: 107, z: 45 },
+          position: { x: 330, y: 107, z: 45 },
           direction: '+y',
           size: '9,52 mm (3/8")',
           outerDiameter: 10,
@@ -84,7 +86,7 @@ export const SAMSUNG: readonly PublicProduct[] = [
           id: 'liquid',
           name: 'kapljevinski ventil (1/4")',
           systemId: 'refrigerant-liquid',
-          position: { x: 330, y: -61, z: 120 },
+          position: { x: 330, y: 61, z: 120 },
           direction: '+x',
           size: '6,35 mm (1/4")',
           outerDiameter: 6,
@@ -95,7 +97,7 @@ export const SAMSUNG: readonly PublicProduct[] = [
           id: 'gas',
           name: 'plinski ventil (3/8")',
           systemId: 'refrigerant-gas',
-          position: { x: 330, y: -61, z: 60 },
+          position: { x: 330, y: 61, z: 60 },
           direction: '+x',
           size: '9,52 mm (3/8")',
           outerDiameter: 10,

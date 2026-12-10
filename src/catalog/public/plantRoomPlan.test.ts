@@ -8,7 +8,8 @@ import { insideWalls } from '../../core/plan/roomInterior'
 import { planConnections } from '../../core/plan/planConnections'
 import { wallCrossings } from '../../core/routing/routeGeometry'
 import { untimedRouteAll } from '../../core/routing/untimed'
-import type { EquipmentType, PipeEnd, Scene } from '../../core/scene'
+import { routeSegments, segmentDistance } from '../../core/rules/geometry'
+import type { EquipmentType, PipeEnd, Point3, Scene } from '../../core/scene'
 import type { SceneResult } from '../../core/sceneResult'
 import { sceneWarnings } from '../../core/sceneWarnings'
 import { roomScene } from '../../core/testFixtures'
@@ -53,6 +54,23 @@ function plantRoom(): Scene {
   for (const [id, portId, d] of diameters) scene = unwrap(setPortDiameter(scene, id, portId, d))
   return scene
 }
+
+/** Points every 20 mm along a route. */
+function sampled(route: readonly Point3[]): Point3[] {
+  return routeSegments(route).flatMap(({ a, b }) => {
+    const n = Math.max(
+      1,
+      Math.ceil((Math.abs(b.x - a.x) + Math.abs(b.y - a.y) + Math.abs(b.z - a.z)) / 20),
+    )
+    return Array.from({ length: n + 1 }, (_, k) => ({
+      x: a.x + ((b.x - a.x) * k) / n,
+      y: a.y + ((b.y - a.y) * k) / n,
+      z: a.z + ((b.z - a.z) * k) / n,
+    }))
+  })
+}
+
+const point = (p: Point3) => ({ a: p, b: p, index: 0 })
 
 const label = (scene: Scene, end: PipeEnd) => {
   const resolved = resolveEnd(scene, end)!
@@ -207,5 +225,17 @@ describe('planning a plant room without input', () => {
       const inRoom = pipe.route.filter((p) => insideWalls(routed.scene.walls, p))
       expect(inRoom.length).toBeLessThanOrEqual(1)
     }
+    // ... together as one bundle: every point of one line is close to the other line.
+    const [liquid, gas] = ['refrigerant-liquid', 'refrigerant-gas'].map(
+      (id) => routed.scene.pipes.find((p) => p.systemId === id)!.route,
+    )
+    const gap = (route: Point3[], other: Point3[]) =>
+      Math.max(
+        ...sampled(route).map((p) =>
+          Math.min(...routeSegments(other).map((s) => segmentDistance(s, point(p)).distance)),
+        ),
+      )
+    expect(gap(liquid!, gas!)).toBeLessThan(100)
+    expect(gap(gas!, liquid!)).toBeLessThan(100)
   }, 120_000)
 })

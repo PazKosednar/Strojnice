@@ -10,15 +10,15 @@
     {
       "id": "liquid",
       "name": "kapljevinski vod (1/4\")",
-      "x": 350,
+      "x": 330,
       "y": 108,
-      "z": 45,
+      "z": 105,
       "direction": "+y"
     },
     {
       "id": "gas",
       "name": "plinski vod (3/8\")",
-      "x": 310,
+      "x": 330,
       "y": 108,
       "z": 45,
       "direction": "+y"

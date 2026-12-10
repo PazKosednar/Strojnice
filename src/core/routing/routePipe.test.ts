@@ -326,6 +326,31 @@ describe('routePipe', () => {
     })
   })
 
+  it('charges the wall crossing also when the route starts inside the wall', () => {
+    // A wall unit whose port leads into the wall behind it, and a unit outside that wall.
+    const wallUnit: EquipmentType = {
+      ...unit,
+      id: 'wall-unit',
+      shape: { kind: 'box', width: 400, depth: 200, height: 300 },
+      mounting: 'wall',
+      ports: [{ ...unit.ports[1]!, position: { x: 0, y: 100, z: 100 }, direction: '+y' }],
+    }
+    const scene = sceneWith([
+      { id: 'in', type: wallUnit, x: 1000, y: 1600, elevation: 1200 },
+      { id: 'out', x: 2000, y: 2200, rotation: 90 },
+    ])
+    const cost = (from: PipeEnd, to: PipeEnd) => {
+      const [s, pipe] = connect(scene, 'p', from, to)
+      const result = expectOk(routePipe(s, pipe))
+      expect(result.crossings).toHaveLength(1)
+      return result.cost
+    }
+    const outward = cost(port('in', 'ret'), port('out', 'ret'))
+    const inward = cost(port('out', 'ret'), port('in', 'ret'))
+    expect(outward).toBeGreaterThan(3000)
+    expect(Math.abs(outward - inward)).toBeLessThanOrEqual(300)
+  })
+
   it('crosses a wall to reach equipment outside the room and reports the penetration', () => {
     const [scene, pipe] = connect(
       sceneWith([
